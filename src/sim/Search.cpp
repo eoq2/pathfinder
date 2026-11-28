@@ -87,6 +87,68 @@ Solution attempt(World const& world, double margin, std::size_t maxStates) {
     return result;
 }
 
+bool sameState(State const& a, State const& b) {
+    return a.y == b.y && a.vy == b.vy && a.onGround == b.onGround;
+}
+
+// Tries moving jump number `index` to tick `to`, keeping every other jump where it
+// is. Succeeds if all jumps still happen on the ground and the cube either reaches
+// the goal or gets back to exactly the same state as the original path. On success
+// `changed` holds the new states, starting at tick min(old, to) + 1.
+bool tryMove(World const& world, Solution const& solution, std::size_t index, int to,
+             std::vector<State>& changed) {
+    int const from = solution.jumps[index];
+    State s = solution.path[static_cast<std::size_t>(std::min(from, to))];
+    std::size_t next = index + 1;
+    changed.clear();
+
+    while (s.tick < world.goalTick()) {
+        bool jump = s.tick == to;
+        if (next < solution.jumps.size() && s.tick == solution.jumps[next]) {
+            jump = true;
+            ++next;
+        }
+        if (jump && !s.onGround) return false;
+        if (!world.step(s, jump, solution.margin)) return false;
+        changed.push_back(s);
+        if (s.tick > std::max(from, to) &&
+            sameState(s, solution.path[static_cast<std::size_t>(s.tick)])) {
+            return true;
+        }
+    }
+    return true;
+}
+
+// The search finds the latest jumps that work. This moves each one to the middle of
+// the range of ticks that also work, so playback can be early or late and survive.
+void centerJumps(World const& world, Solution& solution) {
+    constexpr int kPasses = 4;  // moving one jump can widen its neighbours' ranges
+    std::vector<State> changed;
+
+    for (int pass = 0; pass < kPasses; ++pass) {
+        bool moved = false;
+        for (std::size_t i = 0; i < solution.jumps.size(); ++i) {
+            int const now = solution.jumps[i];
+            int const floor = i == 0 ? 0 : solution.jumps[i - 1] + 1;
+            int const ceiling = i + 1 < solution.jumps.size() ? solution.jumps[i + 1]
+                                                               : world.goalTick();
+            int first = now;
+            while (first > floor && tryMove(world, solution, i, first - 1, changed)) --first;
+            int last = now;
+            while (last + 1 < ceiling && tryMove(world, solution, i, last + 1, changed)) ++last;
+
+            int const middle = first + (last - first) / 2;
+            if (middle == now || !tryMove(world, solution, i, middle, changed)) continue;
+            for (auto const& state : changed) {
+                solution.path[static_cast<std::size_t>(state.tick)] = state;
+            }
+            solution.jumps[i] = middle;
+            moved = true;
+        }
+        if (!moved) break;
+    }
+}
+
 }  // namespace
 
 Solution solve(World const& world, SearchOptions const& options) {
@@ -95,6 +157,7 @@ Solution solve(World const& world, SearchOptions const& options) {
         last = attempt(world, std::clamp(margin, 0.0, kMaxMargin), options.maxStates);
         if (last.solved) break;
     }
+    if (last.solved) centerJumps(world, last);
     return last;
 }
 
