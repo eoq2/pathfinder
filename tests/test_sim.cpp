@@ -54,23 +54,21 @@ int main() {
         checkSolved(w, s);
         CHECK(s.jumps.empty());
     }
-    {  // first tick of a jump: velocity is set, then gravity applies (docs)
+    {  // start of a jump: velocity is set, then gravity applies on the same tick
         auto w = make({});
         auto const& p = w.physics();
         State s = w.start();
         CHECK(w.step(s, true));
-        CHECK(std::abs(s.vy - (p.jumpVelocity - p.gravity * p.velocityStep)) < 1e-12);
-        CHECK(std::abs(s.vy - 10.964) < 0.001);  // docs: 11.18 - 0.216
+        CHECK(std::abs(s.vy - (p.jumpVelocity - p.gravity)) < 1e-12);
         CHECK(std::abs(s.y - (105 + s.vy * p.positionStep)) < 1e-12);
         CHECK(!s.onGround);
+        CHECK(w.step(s, false));
+        // Measured in game two ticks into a jump: y=109.885 yvel=10.7480.
+        CHECK(std::abs(s.y - 109.885) < 0.001);
+        CHECK(std::abs(s.vy - 10.7480) < 0.0001);
     }
-    // Shape of one jump, for both vertical steps. Air time does not depend on the
-    // vertical step; height does.
-    CHECK(Physics{}.positionStep == 0.25);
-    for (double positionStep : {Physics{}.positionStep, kLegacyPositionStep}) {
-        Physics physics;
-        physics.positionStep = positionStep;
-        World w({}, 0.0, 105.0, physics);
+    {  // shape of one jump
+        auto w = make({});
         State s = w.start();
         CHECK(w.step(s, true));
         double peak = s.y;
@@ -81,11 +79,10 @@ int main() {
             ++ticks;
         }
         double const height = peak - 105;
-        std::printf("jump (step %.3f): %d ticks, height %.2f units, %.1f units forward\n",
-                    positionStep, ticks, height, ticks * w.physics().dx());
+        std::printf("jump: %d ticks, height %.2f units, %.1f units forward\n",
+                    ticks, height, ticks * w.physics().dx());
         CHECK(ticks == 103);
-        if (positionStep == kLegacyPositionStep) CHECK(height > 63.5 && height < 64.5);
-        else CHECK(height > 70.5 && height < 71.5);
+        CHECK(std::abs(height - 63.84) < 0.02);  // measured in game: 63.84
         CHECK(std::abs(s.y - 105) < 1e-9);
     }
     {  // one spike needs a jump
