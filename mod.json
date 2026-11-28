@@ -5,23 +5,17 @@
     },
     "id": "local.tickpath",
     "name": "Tickpath",
-    "version": "v0.1.2",
+    "version": "v0.1.3",
     "developer": "local",
     "description": "Simulates simple cube levels, searches for the jumps and plays them back.",
     "settings": {
         "input-offset": {
             "type": "int",
             "name": "Input offset (ticks)",
-            "description": "Moves every planned jump later (positive) or earlier (negative). Applies at the next search.",
-            "default": 0,
+            "description": "Presses each planned jump this many ticks later (positive) or earlier (negative). The game has been seen to act on a press 1 or 2 ticks late, so the default is -1. Applies at the next search.",
+            "default": -1,
             "min": -10,
             "max": 10
-        },
-        "legacy-vertical-step": {
-            "type": "bool",
-            "name": "Use 0.225 vertical step",
-            "description": "Moves the cube 0.225 units per tick for each unit of y velocity instead of 0.25, which makes the simulated jump about 64 units high instead of 71. Turn on if the log's \"first jump peaked\" line reports about 64. Applies at the next search.",
-            "default": false
         }
     }
 }
