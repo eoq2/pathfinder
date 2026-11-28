@@ -24,22 +24,19 @@ struct Object {
 };
 
 // Cube physics at normal speed, 240 ticks per second (GD 2.2).
-// Sources are noted per value. "Docs" means the GD Docs player physics pages
-// (boomlings.dev), "wiki" the Geometry Dash wiki. Anything marked UNVERIFIED should
-// be checked against the mod's "diverged at tick" and "first jump peaked" log lines.
+// Sources are noted per value. "Measured" means read from the mod's own logs in GD
+// 2.2081 (0.1.2 testing). "Docs" means the GD Docs player physics pages
+// (boomlings.dev), "wiki" the Geometry Dash wiki. UNVERIFIED values are guesses.
 struct Physics {
     double ticksPerSecond = 240.0;
-    // Wiki: 10.386 blocks/s = 311.58 units/s.
+    // Wiki: 10.386 blocks/s = 311.58 units/s. Measured: 311.580 units in 240 ticks.
     double xSpeed = 5.770002 * 0.9 * 60.0;
-    // Gravity per tick is gravity * velocityStep = 0.2156. Docs: 0.216 per tick.
-    double velocityStep = 0.225;
-    double gravity = 0.958199;
-    // UNVERIFIED in game: how far y moves per unit of velocity each tick. The docs'
-    // "1 Vel = 60 units/s" gives 60 / 240 = 0.25, and their wave velocity (5.193)
-    // only moves at 45 degrees with 0.25. The older guess was 0.225. This decides
-    // jump height (about 71 vs 64 units). See kLegacyPositionStep.
-    double positionStep = 0.25;
-    double jumpVelocity = 11.180032;  // docs: 11.18 at normal speed
+    // Docs: 0.216 per tick. Measured: y velocity 11.1800 -> 10.7480 in two ticks.
+    double gravity = 0.216;
+    // How far y moves per unit of y velocity each tick. Measured: y 105 -> 109.885
+    // in the same two ticks, and a 63.84 unit jump peak (sim: 63.85).
+    double positionStep = 0.225;
+    double jumpVelocity = 11.180032;  // docs: 11.18. Measured: 11.1800
     double maxFallSpeed = 15.0;       // docs: -15
     double halfSize = 15.0;           // docs: 30 unit outer box (hazards, landing)
     double innerHalfSize = 4.5;       // docs: 9 unit inner box (crashing into solids)
@@ -56,9 +53,6 @@ struct State {
     double vy = 0.0;
     bool onGround = true;
 };
-
-// The positionStep used up to 0.1.1, kept as a fallback setting.
-inline constexpr double kLegacyPositionStep = 0.225;
 
 // Largest safety margin step() accepts.
 inline constexpr double kMaxMargin = 5.0;
