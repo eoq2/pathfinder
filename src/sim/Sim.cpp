@@ -52,12 +52,11 @@ void World::forNearby(double x, Fn&& fn) const {
 bool World::step(State& s, bool jump, double margin) const {
     auto const& p = m_physics;
 
-    if (jump && s.onGround) {
-        s.vy = p.jumpVelocity;
-    } else {
-        s.vy = std::max(s.vy - p.gravity * p.velocityStep, -p.maxFallSpeed);
-    }
-    s.y += s.vy * p.velocityStep;
+    // Docs: a click sets the jump velocity first, then gravity still applies on the
+    // same tick, so the first tick of a jump moves at 11.18 - 0.216.
+    if (jump && s.onGround) s.vy = p.jumpVelocity;
+    s.vy = std::max(s.vy - p.gravity * p.velocityStep, -p.maxFallSpeed);
+    s.y += s.vy * p.positionStep;
     s.tick += 1;
     s.onGround = false;
 
