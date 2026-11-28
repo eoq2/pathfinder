@@ -5,7 +5,7 @@
     },
     "id": "local.tickpath",
     "name": "Tickpath",
-    "version": "v0.1.0",
+    "version": "v0.1.1",
     "developer": "local",
     "description": "Simulates simple cube levels, searches for the jumps and plays them back.",
     "settings": {
