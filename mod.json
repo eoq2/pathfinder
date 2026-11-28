@@ -1,0 +1,21 @@
+{
+    "geode": "5.11.2",
+    "gd": {
+        "win": "2.2081"
+    },
+    "id": "local.tickpath",
+    "name": "Tickpath",
+    "version": "v0.1.0",
+    "developer": "local",
+    "description": "Simulates simple cube levels, searches for the jumps and plays them back.",
+    "settings": {
+        "input-offset": {
+            "type": "int",
+            "name": "Input offset (ticks)",
+            "description": "Moves every planned jump later (positive) or earlier (negative). Applies at the next search.",
+            "default": 0,
+            "min": -10,
+            "max": 10
+        }
+    }
+}
