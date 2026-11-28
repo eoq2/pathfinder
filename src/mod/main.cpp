@@ -7,6 +7,7 @@
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -30,6 +31,14 @@ struct Bot {
     bool reportedDeath = false;
     int releaseTick = 0;
     int offset = 0;
+    // Height check on the first planned jump, to tell which positionStep is right.
+    int peakFrom = -1;        // jump tick
+    int peakTo = -1;          // tick the sim lands again
+    double simPeak = 0.0;     // sim height above takeoff
+    bool peakStarted = false;
+    bool reportedPeak = false;
+    double takeoffY = 0.0;
+    double gamePeak = 0.0;
     int steps = 0;
     std::size_t nextJump = 0;
     double startX = 0.0;
@@ -65,6 +74,8 @@ class $modify(TickpathPlayLayer, PlayLayer) {
         bot.steps = 0;
         bot.reportedDivergence = false;
         bot.reportedDeath = false;
+        bot.peakStarted = false;
+        bot.reportedPeak = false;
     }
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
@@ -121,6 +132,25 @@ class $modify(TickpathPlayLayer, PlayLayer) {
             }
         }
 
+        if (!bot.reportedPeak && bot.peakFrom >= 0) {
+            int const from = bot.peakFrom + bot.offset;
+            int const to = bot.peakTo + bot.offset;
+            if (tick >= from && tick <= to) {
+                if (!bot.peakStarted) {
+                    bot.peakStarted = true;
+                    bot.takeoffY = y;  // the press is sent before this tick's step
+                    bot.gamePeak = y;
+                }
+                bot.gamePeak = std::max(bot.gamePeak, y);
+            } else if (tick > to && bot.peakStarted) {
+                bot.reportedPeak = true;
+                log::info(
+                    "first jump peaked {:.2f} units above takeoff, sim expects {:.2f}. "
+                    "About 71 fits vertical step 0.25, about 64 fits 0.225",
+                    bot.gamePeak - bot.takeoffY, bot.simPeak);
+            }
+        }
+
         if (bot.steps == 0) {
             bot.firstX = x;
         } else if (bot.steps == kSpeedCheckSteps) {
@@ -154,7 +184,11 @@ class $modify(TickpathPlayLayer, PlayLayer) {
             return;
         }
 
-        tp::Physics const physics;
+        tp::Physics physics;
+        if (Mod::get()->getSettingValue<bool>("legacy-vertical-step")) {
+            physics.positionStep = tp::kLegacyPositionStep;
+        }
+        log::info("vertical step {}", physics.positionStep);
         double const startX = m_player1->m_position.x;
         double const startY = m_player1->m_position.y;
         log::info("start x={:.3f} y={:.3f}, {} objects", startX, startY, data.objects.size());
@@ -187,6 +221,23 @@ class $modify(TickpathPlayLayer, PlayLayer) {
         bot.dx = physics.dx();
         bot.offset = static_cast<int>(Mod::get()->getSettingValue<int64_t>("input-offset"));
         bot.plan = std::move(plan);
+
+        bot.peakFrom = -1;
+        auto const& path = bot.plan.path;
+        if (!bot.plan.jumps.empty()) {
+            auto const from = static_cast<std::size_t>(bot.plan.jumps.front());
+            double peak = path[from].y;
+            for (auto t = from + 1; t < path.size(); ++t) {
+                peak = std::max(peak, path[t].y);
+                if (path[t].onGround) {
+                    bot.peakFrom = static_cast<int>(from);
+                    bot.peakTo = static_cast<int>(t);
+                    bot.simPeak = peak - path[from].y;
+                    break;
+                }
+            }
+        }
+
         this->resetLevel();
         notify("Path found. Don't touch the controls.", NotificationIcon::Success);
     }
