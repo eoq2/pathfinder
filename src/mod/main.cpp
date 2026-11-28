@@ -22,6 +22,7 @@ constexpr int kJumpButton = static_cast<int>(PlayerButton::Jump);
 constexpr int kHoldTicks = 2;
 constexpr double kDivergeUnits = 1.5;
 constexpr int kSpeedCheckSteps = 240;
+constexpr int kJumpWaitTicks = 30;  // give up looking for a pressed jump after this
 
 struct Bot {
     bool armed = false;
@@ -31,7 +32,14 @@ struct Bot {
     bool reportedDeath = false;
     int releaseTick = 0;
     int offset = 0;
-    // Height check on the first planned jump, to tell which positionStep is right.
+    // Input delay check: when each press actually turns into a jump in the game.
+    bool awaitingJump = false;
+    int plannedTick = 0;      // tick the plan wants the jump on
+    int pressTick = 0;        // tick the press was sent on
+    std::size_t pressNumber = 0;
+    double jumpVelocity = 0.0;
+    double gravity = 0.0;
+    // Height check on the first planned jump.
     int peakFrom = -1;        // jump tick
     int peakTo = -1;          // tick the sim lands again
     double simPeak = 0.0;     // sim height above takeoff
@@ -76,6 +84,7 @@ class $modify(TickpathPlayLayer, PlayLayer) {
         bot.reportedDeath = false;
         bot.peakStarted = false;
         bot.reportedPeak = false;
+        bot.awaitingJump = false;
     }
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
@@ -113,11 +122,36 @@ class $modify(TickpathPlayLayer, PlayLayer) {
             this->releaseJump();
             bot.holding = true;
             bot.releaseTick = tick + kHoldTicks;
+            bot.awaitingJump = true;
+            bot.plannedTick = jumps[bot.nextJump];
+            bot.pressTick = tick;
+            bot.pressNumber = bot.nextJump + 1;
             ++bot.nextJump;
             this->handleButton(true, kJumpButton, true);
         }
 
         if (isHalfTick) return;
+
+        if (bot.awaitingJump) {
+            double const yvel = m_player1->m_yVelocity;
+            if (yvel > bot.jumpVelocity / 2.0) {
+                // Gravity has run once per tick since the jump started, so the velocity
+                // tells how many ticks ago that was, even if some calls were skipped.
+                int const ticksIn =
+                    static_cast<int>(std::lround((bot.jumpVelocity - yvel) / bot.gravity));
+                int const jumped = tick - ticksIn;
+                bot.awaitingJump = false;
+                log::info(
+                    "jump {}: planned tick {}, pressed at {}, game jumped at {} "
+                    "({} ticks after the press, {:+} from the plan)",
+                    bot.pressNumber, bot.plannedTick, bot.pressTick, jumped,
+                    jumped - bot.pressTick, jumped - bot.plannedTick);
+            } else if (tick > bot.pressTick + kJumpWaitTicks) {
+                bot.awaitingJump = false;
+                log::warn("jump {}: pressed at tick {}, but no jump within {} ticks",
+                          bot.pressNumber, bot.pressTick, kJumpWaitTicks);
+            }
+        }
 
         auto const& path = bot.plan.path;
         if (!bot.reportedDivergence && tick >= 0 &&
@@ -145,8 +179,7 @@ class $modify(TickpathPlayLayer, PlayLayer) {
             } else if (tick > to && bot.peakStarted) {
                 bot.reportedPeak = true;
                 log::info(
-                    "first jump peaked {:.2f} units above takeoff, sim expects {:.2f}. "
-                    "About 71 fits vertical step 0.25, about 64 fits 0.225",
+                    "first jump peaked {:.2f} units above takeoff, sim expects {:.2f}",
                     bot.gamePeak - bot.takeoffY, bot.simPeak);
             }
         }
@@ -184,11 +217,10 @@ class $modify(TickpathPlayLayer, PlayLayer) {
             return;
         }
 
-        tp::Physics physics;
-        if (Mod::get()->getSettingValue<bool>("legacy-vertical-step")) {
-            physics.positionStep = tp::kLegacyPositionStep;
-        }
-        log::info("vertical step {}", physics.positionStep);
+        tp::Physics const physics;
+        // The input delay may depend on the frame rate, so log the frame rate cap.
+        double const interval = CCDirector::get()->getAnimationInterval();
+        log::info("frame rate cap {:.0f} fps", interval > 0.0 ? 1.0 / interval : 0.0);
         double const startX = m_player1->m_position.x;
         double const startY = m_player1->m_position.y;
         log::info("start x={:.3f} y={:.3f}, {} objects", startX, startY, data.objects.size());
@@ -219,6 +251,8 @@ class $modify(TickpathPlayLayer, PlayLayer) {
         bot.used = true;
         bot.startX = startX;
         bot.dx = physics.dx();
+        bot.jumpVelocity = physics.jumpVelocity;
+        bot.gravity = physics.gravity;
         bot.offset = static_cast<int>(Mod::get()->getSettingValue<int64_t>("input-offset"));
         bot.plan = std::move(plan);
 
