@@ -54,8 +54,23 @@ int main() {
         checkSolved(w, s);
         CHECK(s.jumps.empty());
     }
-    {  // shape of one jump
+    {  // first tick of a jump: velocity is set, then gravity applies (docs)
         auto w = make({});
+        auto const& p = w.physics();
+        State s = w.start();
+        CHECK(w.step(s, true));
+        CHECK(std::abs(s.vy - (p.jumpVelocity - p.gravity * p.velocityStep)) < 1e-12);
+        CHECK(std::abs(s.vy - 10.964) < 0.001);  // docs: 11.18 - 0.216
+        CHECK(std::abs(s.y - (105 + s.vy * p.positionStep)) < 1e-12);
+        CHECK(!s.onGround);
+    }
+    // Shape of one jump, for both vertical steps. Air time does not depend on the
+    // vertical step; height does.
+    CHECK(Physics{}.positionStep == 0.25);
+    for (double positionStep : {Physics{}.positionStep, kLegacyPositionStep}) {
+        Physics physics;
+        physics.positionStep = positionStep;
+        World w({}, 0.0, 105.0, physics);
         State s = w.start();
         CHECK(w.step(s, true));
         double peak = s.y;
@@ -65,10 +80,12 @@ int main() {
             peak = std::max(peak, s.y);
             ++ticks;
         }
-        std::printf("jump: %d ticks, height %.1f units, %.1f units forward\n",
-                    ticks, peak - 105, ticks * w.physics().dx());
-        CHECK(ticks > 95 && ticks < 115);
-        CHECK(peak - 105 > 62 && peak - 105 < 69);
+        double const height = peak - 105;
+        std::printf("jump (step %.3f): %d ticks, height %.2f units, %.1f units forward\n",
+                    positionStep, ticks, height, ticks * w.physics().dx());
+        CHECK(ticks == 103);
+        if (positionStep == kLegacyPositionStep) CHECK(height > 63.5 && height < 64.5);
+        else CHECK(height > 70.5 && height < 71.5);
         CHECK(std::abs(s.y - 105) < 1e-9);
     }
     {  // one spike needs a jump
