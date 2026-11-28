@@ -1,76 +1,93 @@
-# Tickpath v0.1
+# Tickpath
 
-A pathfinder mod for Geometry Dash **2.2081 on Windows**, written from scratch. It reads
-the level, simulates the cube tick by tick, searches for jumps that reach the end and
-plays them back in the game.
+An experimental pathfinder mod for **Geometry Dash 2.2081 on Windows**, built with
+[Geode](https://geode-sdk.org). It reads a simple cube level, finds where to jump and
+plays those jumps back in the game.
+
+> **This project is AI-made.** The code, tests and documentation were written by Claude,
+> an AI model made by Anthropic, at the request of the repository owner. It is
+> experimental, so read the code before you rely on it.
+
+## How it works
+
+1. **Reads the level** when you press the **Tickpath** button in the pause menu.
+2. **Simulates the cube** at 240 ticks per second, using its own physics rather than the
+   game's.
+3. **Searches for jumps** that reach the end, trying paths that keep a safety distance
+   from obstacles first.
+4. **Centers each jump** in its safe timing window, so small timing errors are less likely
+   to cause a death.
+5. **Plays the jumps back** in the game.
 
 ## Status
 
-| Part | State |
+Version 0.1.0. The mod has worked in game, but **not on every attempt**.
+
+- The physics numbers are estimates and have not been verified against the game.
+- The simulator and search have automated tests. These check the code against its own
+  physics, so they can't show that it matches the real game.
+
+## Supported levels
+
+| Supported | Not supported |
 |---|---|
-| Simulator and search (`src/sim`) | Compiled and tested on Linux |
-| Mod layer (`src/mod`) | Game function names checked against Geode bindings. **Never compiled or run** |
-| Physics numbers (`src/sim/Sim.hpp`) | **Estimates, not checked against the game** |
+| Cube at normal speed, size and gravity | Other game modes and speed changes |
+| Blocks and spikes with rectangular hitboxes, rotated in 90 degree steps | Saws, slopes and tilted objects |
+| Decoration and coins (ignored) | Portals, orbs and pads |
+| A short list of visual triggers | All other triggers |
+| Classic levels | Platformer, dual and two-player levels |
 
-Expect to fix a build error or two and to tune the physics.
+If a level contains something unsupported, the mod refuses it and writes the reason to
+the log.
 
-## Supports
+## Install
 
-- Cube at normal speed and size, normal gravity
-- Blocks and spikes (square or rectangular hitboxes, rotated in 90 degree steps)
-- Decoration, coins (ignored) and a short list of visual triggers
-
-Anything else (portals, orbs, pads, slopes, saws, speed changes, gameplay triggers) makes
-it refuse the level and name the object IDs.
-
-## Build
-
-**On GitHub (nothing to install):** create a repository, push this whole folder including
-`.github`, open the Actions tab, wait for the `Build` run and download the `tickpath`
-artifact. It contains the `.geode` file.
-
-**On your PC:** install the Visual Studio C++ build tools, CMake and the Geode CLI, then:
-
-    geode sdk install
-    geode sdk update 5.11.2
-    geode sdk install-binaries
-    git clone https://github.com/geode-sdk/bindings
-    git -C bindings checkout 1605f500d053f8de122bf5c7dc6d17c24866e02e
-    set GEODE_BINDINGS_REPO_PATH=C:\full\path\to\bindings
-    geode build
+You need Geometry Dash 2.2081 on Windows with Geode installed.
 
 ## Use
 
-1. Copy the `.geode` file to `Geometry Dash\geode\mods` and restart the game.
-2. Turn off other bots, speed or TPS mods, Click Between Frames and Click Between Steps.
-3. Make a test level in the editor: flat ground and one spike. Play it normally (not
-   from the editor playtest).
-4. Pause and press **Tickpath** (bottom right). The game may freeze briefly while it searches.
-5. Don't touch the controls. Press the button again to turn the bot off.
+1. Turn off other bots, speed or TPS mods, Click Between Frames and Click Between Steps.
+2. Start with a test level, such as flat ground and one spike. Play it normally, not
+   through the editor playtest.
+3. Pause and press **Tickpath** (bottom right). The game may freeze briefly while it
+   searches.
+4. Don't touch the controls. Press the button again to turn the bot off.
 
-## Tuning
+The **Input offset** setting moves every jump later (positive) or earlier (negative), in
+ticks. It applies at the next search.
 
-Add things one at a time: one spike, three spikes, a block, a staircase. When a run
-fails, look in the Geode log for:
+## Troubleshooting
 
-| Log line | What to change |
+Logs are in `Geometry Dash\geode\logs`.
+
+| Log line | What it points to |
 |---|---|
-| `moved ... sim expects ...` differs | `xSpeed` |
-| `diverged` during a jump | `jumpVelocity`, `gravity`, `velocityStep` |
-| `diverged` on landing or at an edge | `landingSnap` |
-| `died` with no earlier divergence | Jump timing (`Input offset` setting) or hitbox sizes |
-| `unsupported: object ID ...` for a visual trigger | Add the ID in `LevelReader.cpp` |
+| `unsupported: ...` | The level uses something the mod can't simulate |
+| `moved ... units ..., sim expects ...` with different numbers | Wrong horizontal speed (`xSpeed`) |
+| `diverged at tick ...` during a jump | Jump physics (`jumpVelocity`, `gravity`, `velocityStep`) |
+| `diverged at tick ...` on landing or at an edge | Landing behavior (`landingSnap`) |
+| `died at ...` with no earlier divergence | Jump timing or hitbox sizes |
 
-A non-zero input offset can itself cause a `diverged` line near a jump.
+The physics values are in [`src/sim/Sim.hpp`](src/sim/Sim.hpp). A non-zero input offset
+can itself cause a `diverged` line near a jump.
 
-## Tests
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `src/sim` | Simulator and search, with no game code |
+| `src/mod` | Level reader, pause menu button, playback and logging |
+| `tests` | Standalone tests for the simulator and search |
+
+Run the tests with:
 
     g++ -std=c++20 -O2 src/sim/*.cpp tests/test_sim.cpp -o test_sim && ./test_sim
 
-The tests check the code against its own physics, including a comparison with brute force
-on random layouts. They cannot tell whether the physics match the game.
-
 ## Fair play
 
-After the bot is used, the mod marks the attempt as a test run so progress should not be
-saved. This is untested. Use unrated levels and never submit bot runs as your own.
+After the bot is used, the mod marks the attempt as a test run so that progress should
+not be saved. This safeguard is untested. Use unrated levels and never submit bot runs as
+your own.
+
+Tickpath is an unofficial project and is not affiliated with RobTop Games or the Geode
+team.
