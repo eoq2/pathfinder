@@ -88,13 +88,25 @@ void World::forNearby(double x, Fn&& fn) const {
     }
 }
 
+bool World::available(State const& s, int index) const {
+    auto const& o = m_objects[static_cast<std::size_t>(index)];
+    if (o.multiActivate) return index != (o.kind == Kind::Pad ? s.lastPad : s.lastOrb);
+    return !std::binary_search(s.used.begin(), s.used.end(), index);
+}
+
+void World::markUsed(State& s, int index) const {
+    auto const& o = m_objects[static_cast<std::size_t>(index)];
+    (o.kind == Kind::Pad ? s.lastPad : s.lastOrb) = index;
+    if (!o.multiActivate) s.used.insert(std::lower_bound(s.used.begin(), s.used.end(), index), index);
+}
+
 int World::touchedOrb(State const& s) const {
     double const x = xAt(s.tick);
     double const h = m_physics.halfSize;
     Rect const outer{x - h, s.y - h, x + h, s.y + h};
     int found = -1;
     forNearby(x, [&](int i, Object const& o) {
-        if (found < 0 && o.kind == Kind::Orb && i != s.lastOrb && outer.overlaps(o.box)) {
+        if (found < 0 && o.kind == Kind::Orb && available(s, i) && outer.overlaps(o.box)) {
             found = i;
         }
     });
@@ -117,7 +129,7 @@ bool World::step(State& s, bool jump, double margin) const {
         int const orb = touchedOrb(s);
         if (orb >= 0) {
             s.vy = p.launchVelocity(m_objects[static_cast<std::size_t>(orb)]);
-            s.lastOrb = orb;
+            markUsed(s, orb);
         } else if (s.onGround) {
             s.vy = p.jumpVelocity;
         }
@@ -133,6 +145,14 @@ bool World::step(State& s, bool jump, double margin) const {
     s.onGround = false;
 
     double const x = xAt(s.tick);
+
+    // Forget used pads and orbs the cube has moved past.
+    if (!s.used.empty()) {
+        double const behind = x - p.halfSize - kMaxMargin;
+        std::erase_if(s.used, [&](int i) {
+            return m_objects[static_cast<std::size_t>(i)].box.maxX < behind;
+        });
+    }
 
     // Land on the highest surface within reach, only while not rising.
     if (s.vy <= 0.0) {
@@ -161,14 +181,14 @@ bool World::step(State& s, bool jump, double margin) const {
         Rect const outer{x - h, s.y - h, x + h, s.y + h};
         int pad = -1;
         forNearby(x, [&](int i, Object const& o) {
-            if (pad < 0 && o.kind == Kind::Pad && i != s.lastPad && outer.overlaps(o.box)) {
+            if (pad < 0 && o.kind == Kind::Pad && available(s, i) && outer.overlaps(o.box)) {
                 pad = i;
             }
         });
         if (pad >= 0) {
             s.vy = p.launchVelocity(m_objects[static_cast<std::size_t>(pad)]);
             s.onGround = false;
-            s.lastPad = pad;
+            markUsed(s, pad);
         }
     }
 
