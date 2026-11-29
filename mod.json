@@ -5,9 +5,9 @@
     },
     "id": "local.tickpath",
     "name": "Tickpath",
-    "version": "v0.1.5",
+    "version": "v0.1.6",
     "developer": "local",
-    "description": "Simulates simple cube levels, searches for the jumps and plays them back.",
+    "description": "Pathfinds simple cube levels from a menu, saves and exports macros, and plays them back.",
     "settings": {
         "input-offset": {
             "type": "int",
@@ -30,6 +30,41 @@
             "default": 0,
             "min": -10,
             "max": 10
+        },
+        "tps": {
+            "type": "int",
+            "name": "TPS",
+            "description": "Ticks per second the simulator runs at, and the rate written in macros. The game runs at 240, so only change this if another mod changes the game's TPS too.",
+            "default": 240,
+            "min": 30,
+            "max": 100000
+        },
+        "cps-limit": {
+            "type": "int",
+            "name": "CPS limit",
+            "description": "Most clicks per second the path may use. 0 means no limit.",
+            "default": 0,
+            "min": 0,
+            "max": 1000
+        },
+        "progress-image": {
+            "type": "file",
+            "name": "Progress image",
+            "description": "Image shown behind the progress bar while pathfinding.",
+            "default": "",
+            "control": {
+                "dialog": "open",
+                "filters": [
+                    {
+                        "description": "Images",
+                        "files": [
+                            "*.png",
+                            "*.jpg",
+                            "*.jpeg"
+                        ]
+                    }
+                ]
+            }
         }
     }
 }

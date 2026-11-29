@@ -10,9 +10,10 @@ plays those jumps back in the game.
 
 ## How it works
 
-1. **Reads the level** when you press the **Tickpath** button in the pause menu.
-2. **Simulates the cube** at 240 ticks per second, using its own physics rather than the
-   game's.
+1. **Reads the level** when you press **Pathfind** in the **Pathfinder** menu (pause
+   menu, bottom right).
+2. **Simulates the cube** at the chosen TPS (240 by default) on a background thread,
+   using its own copy of the game's physics. A progress bar shows how far it got.
 3. **Searches for jumps** that reach the end, trying paths that keep a safety distance
    from obstacles first.
 4. **Centers each jump** in its safe timing window, so small timing errors are less likely
@@ -21,7 +22,7 @@ plays those jumps back in the game.
 
 ## Status
 
-Version 0.1.0. The mod has worked in game, but **not on every attempt**.
+Version 0.1.6. See [changelog.md](changelog.md). The mod has worked in game, but **not on every attempt**.
 
 - The physics numbers are estimates and have not been verified against the game.
 - The simulator and search have automated tests. These check the code against its own
@@ -49,9 +50,12 @@ You need Geometry Dash 2.2081 on Windows with Geode installed.
 1. Turn off other bots, speed or TPS mods, Click Between Frames and Click Between Steps.
 2. Start with a test level, such as flat ground and one spike. Play it normally, not
    through the editor playtest.
-3. Pause and press **Tickpath** (bottom right). The game may freeze briefly while it
-   searches.
-4. Don't touch the controls. Press the button again to turn the bot off.
+3. Pause and press **Pathfinder** (bottom right), then **Pathfind**, or **Pathfind
+   (live)** to watch the search in the level.
+4. Don't touch the controls. Press **Stop bot** in the pause menu to turn the bot off.
+
+Saved macros are listed in the Pathfinder menu. **Export** copies one to the mod's
+`exports` folder and opens it.
 
 The **Input offset** setting moves every jump later (positive) or earlier (negative), in
 ticks. It applies at the next search.
