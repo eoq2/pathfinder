@@ -732,7 +732,7 @@ private:
             content->addChild(menu);
         }
         m_list->scrollToTop();
-        geode::handleTouchPriority(this, true);
+        geode::cocos::handleTouchPriority(this, true);
     }
 
     std::filesystem::path const* fileFor(CCObject* sender) const {
