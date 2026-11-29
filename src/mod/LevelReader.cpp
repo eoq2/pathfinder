@@ -94,10 +94,15 @@ LevelData readLevel(PlayLayer* layer) {
             }
             auto const& rect = object->getObjectRect();
             if (rect.size.width <= 0.f || rect.size.height <= 0.f) continue;
+            bool multi = false;
+            if (auto* enhanced = geode::cast::typeinfo_cast<EnhancedGameObject*>(object)) {
+                multi = enhanced->m_isMultiActivate;
+            }
             data.objects.push_back({
                 {rect.getMinX(), rect.getMinY(), rect.getMaxX(), rect.getMaxY()},
                 launcher->kind,
                 launcher->color,
+                multi,
             });
             continue;
         }
