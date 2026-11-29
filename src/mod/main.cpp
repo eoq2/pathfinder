@@ -1,4 +1,5 @@
 // Game side of Tickpath: the pause menu button, playback and logging.
+#include "../sim/Macro.hpp"
 #include "../sim/Search.hpp"
 #include "LevelReader.hpp"
 
@@ -8,11 +9,15 @@
 #include <Geode/modify/PlayLayer.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <string>
+#include <system_error>
 
 using namespace geode::prelude;
 
@@ -57,6 +62,39 @@ struct Bot {
 
 void notify(std::string const& text, NotificationIcon icon) {
     Notification::create(text, icon, 4.f)->show();
+}
+
+// Saves a macro in the mod's save folder, named after the level. Returns the file's
+// path, or an empty path if it could not be written.
+std::filesystem::path saveMacro(GJGameLevel* level, std::string const& macro) {
+    std::string name;
+    if (level) {
+        for (char const c : std::string(level->m_levelName)) {
+            auto const u = static_cast<unsigned char>(c);
+            bool const keep = u < 128 && (std::isalnum(u) || c == ' ' || c == '-' || c == '_');
+            name += keep ? c : '_';
+        }
+    }
+    if (name.empty()) name = "level";
+
+    auto const dir = Mod::get()->getSaveDir();
+    std::error_code error;
+    std::filesystem::create_directories(dir, error);
+    auto const path = dir / (name + ".txt");
+
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    file << macro;
+    file.close();
+    if (!file) return {};
+    return path;
+}
+
+std::string describePath(std::filesystem::path const& path) {
+    try {
+        return path.string();
+    } catch (...) {  // characters the system code page cannot show
+        return path.filename().string();
+    }
 }
 
 }  // namespace
@@ -247,6 +285,29 @@ class $modify(TickpathPlayLayer, PlayLayer) {
             return;
         }
 
+        // The macro's frames are the sim's ticks: tick 0 is the start of the attempt.
+        int const frameOffset =
+            static_cast<int>(Mod::get()->getSettingValue<int64_t>("macro-frame-offset"));
+        auto const macroPath = saveMacro(
+            m_level, tp::makeMacro(plan.jumps, static_cast<int>(physics.ticksPerSecond), 1,
+                                   frameOffset));
+        if (macroPath.empty()) {
+            log::error("could not write the macro file");
+        } else {
+            log::info("macro saved to {} (frame offset {})", describePath(macroPath),
+                      frameOffset);
+        }
+        std::string const saved =
+            macroPath.empty()
+                ? std::string("Macro not saved, see log")
+                : fmt::format("Macro saved as {}", describePath(macroPath.filename()));
+
+        if (!Mod::get()->getSettingValue<bool>("play-in-game")) {
+            notify(fmt::format("Path found. {}.", saved),
+                   macroPath.empty() ? NotificationIcon::Error : NotificationIcon::Success);
+            return;
+        }
+
         bot.armed = true;
         bot.used = true;
         bot.startX = startX;
@@ -273,7 +334,8 @@ class $modify(TickpathPlayLayer, PlayLayer) {
         }
 
         this->resetLevel();
-        notify("Path found. Don't touch the controls.", NotificationIcon::Success);
+        notify(fmt::format("Path found. {}. Don't touch the controls.", saved),
+               NotificationIcon::Success);
     }
 };
 
