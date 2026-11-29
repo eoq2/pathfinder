@@ -34,7 +34,7 @@ using namespace geode::prelude;
 namespace {
 
 constexpr int kJumpButton = static_cast<int>(PlayerButton::Jump);
-constexpr int kHoldTicks = 2;
+constexpr int kHoldTicks = 1;  // release before the next press, which is >= 2 ticks later
 constexpr double kDivergeUnits = 1.5;
 constexpr int kSpeedCheckSteps = 240;
 constexpr int kJumpWaitTicks = 30;  // give up looking for a pressed jump after this
