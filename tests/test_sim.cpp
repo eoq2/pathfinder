@@ -332,6 +332,24 @@ int main() {
         CHECK(calls > 0);
     }
 
+    {  // a row of pads under black orbs under spikes: each pad and orb fires once
+        for (Color padColor : {Color::Pink, Color::Yellow, Color::Red}) {
+            std::vector<Object> row;
+            for (int k = 0; k < 6; ++k) {
+                double const cx = 300 + 30 * k;
+                row.push_back(spike(cx, 141));
+                row.push_back(orb(cx, 105, Color::Black));
+                row.push_back(pad(cx, padColor));
+            }
+            auto w = make(row);
+            auto s = solve(w);
+            std::printf("pad/black orb row (pad %d): solved=%d jumps=%zu\n",
+                        static_cast<int>(padColor), s.solved, s.jumps.size());
+            CHECK(s.solved);
+            for (std::size_t i = 1; i < s.jumps.size(); ++i) CHECK(s.jumps[i] - s.jumps[i - 1] >= 2);
+        }
+    }
+
     std::printf(failures ? "%d check(s) failed\n" : "all checks passed\n", failures);
     return failures ? 1 : 0;
 }
