@@ -1,5 +1,6 @@
 // Standalone tests for the simulator and search. They check that the code does what
 // it is designed to do. They do NOT check that it matches the real game.
+#include "../src/sim/Macro.hpp"
 #include "../src/sim/Search.hpp"
 
 #include <algorithm>
@@ -172,6 +173,24 @@ int main() {
         checkSolved(w, s);
         std::printf("long level: %d ticks, %zu jumps, %zu states\n",
                     w.goalTick(), s.jumps.size(), s.states);
+    }
+
+    {  // macro format
+        CHECK(makeMacro({142}, 240) == "240\n142 1 0\n143 0 0\n");  // the example format
+        CHECK(makeMacro({}, 240) == "240\n");
+        CHECK(makeMacro({10, 120}, 240, 2, -1) == "240\n9 1 0\n11 0 0\n119 1 0\n121 0 0\n");
+        // Frames never go below 0, and each press is released before the next one.
+        CHECK(makeMacro({0, 2}, 240, 5, -3) == "240\n0 1 0\n1 0 0\n2 1 0\n7 0 0\n");
+    }
+    {  // a solved level's macro presses on exactly the jump ticks
+        auto w = make({spike(300), spike(900)});
+        auto s = solve(w);
+        checkSolved(w, s);
+        std::string expected = "240\n";
+        for (int j : s.jumps) {
+            expected += std::to_string(j) + " 1 0\n" + std::to_string(j + 1) + " 0 0\n";
+        }
+        CHECK(makeMacro(s.jumps, 240) == expected);
     }
 
     std::printf(failures ? "%d check(s) failed\n" : "all checks passed\n", failures);
