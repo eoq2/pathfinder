@@ -1,162 +1,181 @@
-#include "Sim.hpp"
+#include "Search.hpp"
 
 #include <algorithm>
-#include <cmath>
-#include <utility>
+#include <bit>
+#include <cstdint>
+#include <unordered_set>
 
 namespace tp {
 
 namespace {
 
-constexpr double kBucketWidth = 90.0;
+// Exact state identity. Nothing is rounded, so merging two states can never
+// throw away a path that would have behaved differently.
+struct Key {
+    std::uint64_t y;
+    std::uint64_t vy;
+    std::uint64_t tickAndGround;
+    std::uint64_t used;  // last pad and orb
 
-std::size_t bucketOf(double x) {
-    return x <= 0.0 ? 0 : static_cast<std::size_t>(x / kBucketWidth);
+    bool operator==(Key const&) const = default;
+};
+
+struct KeyHash {
+    std::size_t operator()(Key const& k) const {
+        std::uint64_t h = k.y * 0x9E3779B97F4A7C15ull;
+        h ^= (h >> 29) ^ (k.vy * 0xBF58476D1CE4E5B9ull);
+        h ^= (h >> 31) ^ (k.tickAndGround * 0x94D049BB133111EBull);
+        h ^= (h >> 29) ^ (k.used * 0x9E3779B97F4A7C15ull);
+        return static_cast<std::size_t>(h ^ (h >> 32));
+    }
+};
+
+Key keyOf(State const& s) {
+    auto const index = [](int i) { return static_cast<std::uint64_t>(static_cast<std::uint32_t>(i)); };
+    return {
+        std::bit_cast<std::uint64_t>(s.y),
+        std::bit_cast<std::uint64_t>(s.vy),
+        (static_cast<std::uint64_t>(s.tick) << 1) | (s.onGround ? 1u : 0u),
+        (index(s.lastPad) << 32) | index(s.lastOrb),
+    };
+}
+
+struct Frame {
+    State state;
+    bool viaJump;   // whether the button was down on the step that led here
+    int tried = 0;  // how many choices have been explored from here
+};
+
+// Depth-first search. Time only moves forward, so a state seen before either
+// already failed or is on the current path and cannot repeat.
+Solution attempt(World const& world, double margin, std::size_t maxStates) {
+    Solution result;
+    result.margin = margin;
+
+    std::unordered_set<Key, KeyHash> seen;
+    std::vector<Frame> stack{{world.start(), false}};
+
+    while (!stack.empty()) {
+        Frame& frame = stack.back();
+        // The button only matters on the ground or while touching an unused orb.
+        int const choices = world.canAct(frame.state) ? 2 : 1;
+        if (frame.tried >= choices) {
+            stack.pop_back();
+            continue;
+        }
+        // Not jumping is tried first.
+        bool const jump = frame.tried++ == 1;
+
+        State next = frame.state;
+        if (!world.step(next, jump, margin)) continue;
+        if (!seen.insert(keyOf(next)).second) continue;
+
+        result.furthestTick = std::max(result.furthestTick, next.tick);
+        stack.push_back({next, jump});  // `frame` is invalid after this
+
+        if (next.tick >= world.goalTick()) {
+            result.solved = true;
+            for (std::size_t i = 0; i < stack.size(); ++i) {
+                result.path.push_back(stack[i].state);
+                if (i > 0 && stack[i].viaJump) result.jumps.push_back(stack[i - 1].state.tick);
+            }
+            break;
+        }
+        if (seen.size() >= maxStates) {
+            result.outOfBudget = true;
+            break;
+        }
+    }
+
+    result.states = seen.size();
+    return result;
+}
+
+bool sameState(State const& a, State const& b) {
+    return a.y == b.y && a.vy == b.vy && a.onGround == b.onGround &&
+           a.lastPad == b.lastPad && a.lastOrb == b.lastOrb;
+}
+
+// Tries moving jump number `index` to tick `to`, keeping every other jump where it
+// is. Succeeds if every click still does something (on the ground or on an orb) and
+// the cube either reaches the goal or gets back to exactly the same state as the
+// original path. On success
+// `changed` holds the new states, starting at tick min(old, to) + 1.
+bool tryMove(World const& world, Solution const& solution, std::size_t index, int to,
+             std::vector<State>& changed) {
+    int const from = solution.jumps[index];
+    State s = solution.path[static_cast<std::size_t>(std::min(from, to))];
+    std::size_t next = index + 1;
+    changed.clear();
+
+    while (s.tick < world.goalTick()) {
+        bool jump = s.tick == to;
+        if (next < solution.jumps.size() && s.tick == solution.jumps[next]) {
+            jump = true;
+            ++next;
+        }
+        if (jump && !world.canAct(s)) return false;
+        if (!world.step(s, jump, solution.margin)) return false;
+        changed.push_back(s);
+        if (s.tick > std::max(from, to) &&
+            sameState(s, solution.path[static_cast<std::size_t>(s.tick)])) {
+            return true;
+        }
+    }
+    return true;
+}
+
+// The search finds the latest jumps that work. This moves each one to the middle of
+// the range of ticks that also work, so playback can be early or late and survive.
+void centerJumps(World const& world, Solution& solution) {
+    constexpr int kPasses = 4;  // moving one jump can widen its neighbours' ranges
+    std::vector<State> changed;
+
+    for (int pass = 0; pass < kPasses; ++pass) {
+        bool moved = false;
+        for (std::size_t i = 0; i < solution.jumps.size(); ++i) {
+            int const now = solution.jumps[i];
+            int const floor = i == 0 ? 0 : solution.jumps[i - 1] + 1;
+            int const ceiling = i + 1 < solution.jumps.size() ? solution.jumps[i + 1]
+                                                               : world.goalTick();
+            int first = now;
+            while (first > floor && tryMove(world, solution, i, first - 1, changed)) --first;
+            int last = now;
+            while (last + 1 < ceiling && tryMove(world, solution, i, last + 1, changed)) ++last;
+
+            int const middle = first + (last - first) / 2;
+            if (middle == now || !tryMove(world, solution, i, middle, changed)) continue;
+            for (auto const& state : changed) {
+                solution.path[static_cast<std::size_t>(state.tick)] = state;
+            }
+            solution.jumps[i] = middle;
+            moved = true;
+        }
+        if (!moved) break;
+    }
 }
 
 }  // namespace
 
-double Physics::launchVelocity(Object const& object) const {
-    if (object.kind == Kind::Pad) {
-        switch (object.color) {
-            case Color::Pink: return pinkPad;
-            case Color::Red: return redPad;
-            default: return yellowPad;
-        }
+Solution solve(World const& world, SearchOptions const& options) {
+    Solution last;
+    for (double margin : options.margins) {
+        last = attempt(world, std::clamp(margin, 0.0, kMaxMargin), options.maxStates);
+        if (last.solved) break;
     }
-    switch (object.color) {
-        case Color::Pink: return jumpVelocity * pinkOrbScale;
-        case Color::Red: return jumpVelocity * redOrbScale;
-        case Color::Black: return blackOrb;
-        default: return jumpVelocity * yellowOrbScale;
-    }
+    if (last.solved) centerJumps(world, last);
+    return last;
 }
 
-World::World(std::vector<Object> objects, double startX, double startY, Physics physics)
-    : m_objects(std::move(objects)), m_physics(physics), m_startX(startX), m_startY(startY) {
-    double lastX = startX;
-    for (std::size_t i = 0; i < m_objects.size(); ++i) {
-        auto const& box = m_objects[i].box;
-        lastX = std::max(lastX, box.maxX);
-        auto const first = bucketOf(box.minX);
-        auto const last = bucketOf(box.maxX);
-        if (m_buckets.size() <= last) m_buckets.resize(last + 1);
-        for (auto b = first; b <= last; ++b) m_buckets[b].push_back(i);
+bool replay(World const& world, std::vector<int> const& jumps, double margin) {
+    State s = world.start();
+    std::size_t next = 0;
+    while (s.tick < world.goalTick()) {
+        bool const jump = next < jumps.size() && jumps[next] == s.tick;
+        if (jump) ++next;
+        if (!world.step(s, jump, margin)) return false;
     }
-    double const endX = lastX + m_physics.halfSize + 30.0;
-    m_goalTick = std::max(1, static_cast<int>(std::ceil((endX - startX) / m_physics.dx())));
-}
-
-State World::start() const {
-    State s;
-    s.y = m_startY;
-    return s;
-}
-
-template <class Fn>
-void World::forNearby(double x, Fn&& fn) const {
-    if (m_buckets.empty()) return;
-    double const reach = m_physics.halfSize + kMaxMargin;
-    auto const first = bucketOf(x - reach);
-    auto const last = std::min(bucketOf(x + reach), m_buckets.size() - 1);
-    // An object spanning two buckets is visited twice; every check is repeatable.
-    for (auto b = first; b <= last; ++b) {
-        for (auto i : m_buckets[b]) fn(static_cast<int>(i), m_objects[i]);
-    }
-}
-
-int World::touchedOrb(State const& s) const {
-    double const x = xAt(s.tick);
-    double const h = m_physics.halfSize;
-    Rect const outer{x - h, s.y - h, x + h, s.y + h};
-    int found = -1;
-    forNearby(x, [&](int i, Object const& o) {
-        if (found < 0 && o.kind == Kind::Orb && i != s.lastOrb && outer.overlaps(o.box)) {
-            found = i;
-        }
-    });
-    return found;
-}
-
-bool World::canAct(State const& s) const {
-    return s.onGround || touchedOrb(s) >= 0;
-}
-
-bool World::step(State& s, bool jump, double margin) const {
-    auto const& p = m_physics;
-
-    // Docs and measured: a click sets the jump velocity first, then gravity still
-    // applies on the same tick, so the first tick of a jump moves at 11.18 - 0.216.
-    // UNVERIFIED: orbs are assumed to work the same way, and to win over a jump from
-    // the ground when the cube touches one there.
-    if (jump) {
-        int const orb = touchedOrb(s);
-        if (orb >= 0) {
-            s.vy = p.launchVelocity(m_objects[static_cast<std::size_t>(orb)]);
-            s.lastOrb = orb;
-        } else if (s.onGround) {
-            s.vy = p.jumpVelocity;
-        }
-    }
-    s.vy = std::max(s.vy - p.gravity, -p.maxFallSpeed);
-    s.y += s.vy * p.positionStep;
-    s.tick += 1;
-    s.onGround = false;
-
-    double const x = xAt(s.tick);
-
-    // Land on the highest surface within reach, only while not rising.
-    if (s.vy <= 0.0) {
-        double const bottom = s.y - p.halfSize;
-        bool landed = bottom <= p.floorY;
-        double surface = p.floorY;
-        forNearby(x, [&](int, Object const& o) {
-            if (o.kind != Kind::Solid) return;
-            if (o.box.maxX <= x - p.halfSize || o.box.minX >= x + p.halfSize) return;
-            double const depth = o.box.maxY - bottom;
-            if (depth < 0.0 || depth > p.landingSnap) return;
-            if (!landed || o.box.maxY > surface) surface = o.box.maxY;
-            landed = true;
-        });
-        if (landed) {
-            s.y = surface + p.halfSize;
-            s.vy = 0.0;
-            s.onGround = true;
-        }
-    }
-
-    // Pads fire on touch after the move, so their velocity is first used next tick,
-    // where gravity applies before the cube moves, like a jump. UNVERIFIED in game.
-    {
-        double const h = p.halfSize;
-        Rect const outer{x - h, s.y - h, x + h, s.y + h};
-        int pad = -1;
-        forNearby(x, [&](int i, Object const& o) {
-            if (pad < 0 && o.kind == Kind::Pad && i != s.lastPad && outer.overlaps(o.box)) {
-                pad = i;
-            }
-        });
-        if (pad >= 0) {
-            s.vy = p.launchVelocity(m_objects[static_cast<std::size_t>(pad)]);
-            s.onGround = false;
-            s.lastPad = pad;
-        }
-    }
-
-    double const inner = p.innerHalfSize + margin;
-    double const outer = p.halfSize + margin;
-    Rect const solidBox{x - inner, s.y - inner, x + inner, s.y + inner};
-    Rect const hazardBox{x - outer, s.y - outer, x + outer, s.y + outer};
-
-    bool alive = true;
-    forNearby(x, [&](int, Object const& o) {
-        if (o.kind == Kind::Solid) {
-            if (solidBox.overlaps(o.box)) alive = false;
-        } else if (o.kind == Kind::Hazard) {
-            if (hazardBox.overlaps(o.box)) alive = false;
-        }
-    });
-    return alive;
+    return true;
 }
 
 }  // namespace tp
