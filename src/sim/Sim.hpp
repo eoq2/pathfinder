@@ -16,11 +16,20 @@ struct Rect {
     }
 };
 
-enum class Kind { Solid, Hazard };
+enum class Kind {
+    Solid,   // land on top, crash into with the inner box
+    Hazard,  // touching it with the outer box kills
+    Pad,     // touching it with the outer box launches the cube, no click needed
+    Orb,     // clicking while the outer box touches it launches the cube
+};
+
+// Which launch a pad or orb gives. Black only exists as an orb.
+enum class Color { Yellow, Pink, Red, Black };
 
 struct Object {
     Rect box;
     Kind kind;
+    Color color = Color::Yellow;  // pads and orbs only
 };
 
 // Cube physics at normal speed, 240 ticks per second (GD 2.2).
@@ -43,7 +52,19 @@ struct Physics {
     double landingSnap = 10.0;        // UNVERIFIED: not in the docs
     double floorY = 90.0;
 
+    // Velocities that pads and orbs set. Docs values, NOT yet measured in game.
+    double yellowPad = 16.0;
+    double pinkPad = 10.4;
+    double redPad = 20.0;
+    double yellowOrbScale = 1.0;   // orbs are a multiple of the cube's jump velocity
+    double pinkOrbScale = 0.72;
+    double redOrbScale = 1.38;
+    double blackOrb = -15.0;
+
     double dx() const { return xSpeed / ticksPerSecond; }
+
+    // The y velocity a pad or orb sets when it fires.
+    double launchVelocity(Object const& object) const;
 };
 
 // Cube state at the start of a tick. x is not stored: it depends only on the tick.
@@ -52,6 +73,10 @@ struct State {
     double y = 105.0;
     double vy = 0.0;
     bool onGround = true;
+    // The last pad and orb used, as object indices, or -1. A pad or orb fires once,
+    // not again on every tick the cube keeps touching it.
+    int lastPad = -1;
+    int lastOrb = -1;
 };
 
 // Largest safety margin step() accepts.
@@ -68,14 +93,22 @@ public:
     int goalTick() const { return m_goalTick; }
     Physics const& physics() const { return m_physics; }
 
-    // Advances one tick. `jump` means the button is down on this tick.
+    // Whether a click on this tick does anything: the cube is on the ground or touches
+    // an orb it has not used.
+    bool canAct(State const& state) const;
+
+    // Advances one tick. `jump` means the button is pressed on this tick.
     // `margin` grows the deadly boxes, so paths found with it have room for error.
     // Returns false if the cube dies.
     bool step(State& state, bool jump, double margin = 0.0) const;
 
 private:
+    // Calls fn(index, object) for every object near x.
     template <class Fn>
     void forNearby(double x, Fn&& fn) const;
+
+    // The first unused orb the cube touches at the start of this tick, or -1.
+    int touchedOrb(State const& state) const;
 
     std::vector<Object> m_objects;
     std::vector<std::vector<std::size_t>> m_buckets;
