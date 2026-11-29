@@ -27,12 +27,20 @@ static Object block(double cx, double cy) {
 static Object spike(double cx, double cy = 105) {
     return {{cx - 3, cy - 6, cx + 3, cy + 6}, Kind::Hazard};
 }
+// A pad lying on the floor and an orb hanging in the air. GD's real hitboxes come from
+// the game when the mod reads a level; these sizes are only for the tests.
+static Object pad(double cx, Color color = Color::Yellow) {
+    return {{cx - 12, 90, cx + 12, 94}, Kind::Pad, color};
+}
+static Object orb(double cx, double cy, Color color = Color::Yellow) {
+    return {{cx - 18, cy - 18, cx + 18, cy + 18}, Kind::Orb, color};
+}
 static World make(std::vector<Object> objects) { return World(std::move(objects), 0.0, 105.0); }
 
 // Every choice, no merging of states. Slow but obviously complete.
 static bool exhaustive(World const& w, State s) {
     if (s.tick >= w.goalTick()) return true;
-    for (int c = 0; c < (s.onGround ? 2 : 1); ++c) {
+    for (int c = 0; c < (w.canAct(s) ? 2 : 1); ++c) {
         State n = s;
         if (w.step(n, c == 1) && exhaustive(w, n)) return true;
     }
@@ -173,6 +181,94 @@ int main() {
         checkSolved(w, s);
         std::printf("long level: %d ticks, %zu jumps, %zu states\n",
                     w.goalTick(), s.jumps.size(), s.states);
+    }
+
+    {  // a pad fires on touch, without a click, and only once
+        for (Color color : {Color::Yellow, Color::Pink, Color::Red}) {
+            auto w = make({pad(240, color)});
+            double const launch = w.physics().launchVelocity(pad(240, color));
+            State s = w.start();
+            int ticks = 0;
+            while (s.vy < 1.0 && ticks++ < 1000) CHECK(w.step(s, false));
+            CHECK(s.vy == launch);
+            CHECK(s.lastPad == 0);
+            CHECK(!s.onGround);
+            CHECK(w.step(s, false));
+            CHECK(std::abs(s.vy - (launch - w.physics().gravity)) < 1e-12);  // not re-fired
+        }
+        Physics const p;
+        CHECK(p.launchVelocity(pad(0, Color::Yellow)) == 16.0);
+        CHECK(p.launchVelocity(pad(0, Color::Pink)) == 10.4);
+        CHECK(p.launchVelocity(pad(0, Color::Red)) == 20.0);
+    }
+    {  // an orb fires on a click while touching it, once
+        auto w = make({orb(300, 150)});
+        auto const& p = w.physics();
+        State s;
+        s.tick = static_cast<int>(std::lround(300 / p.dx()));
+        s.y = 150;
+        s.vy = -1.0;
+        s.onGround = false;
+        CHECK(w.canAct(s));
+        CHECK(w.step(s, true));
+        CHECK(std::abs(s.vy - (p.jumpVelocity - p.gravity)) < 1e-12);
+        CHECK(s.lastOrb == 0);
+        CHECK(!w.canAct(s));  // still touching it, but already used
+        double const before = s.vy;
+        CHECK(w.step(s, true));  // a second click does nothing
+        CHECK(std::abs(s.vy - (before - p.gravity)) < 1e-12);
+
+        State air;  // a click in the air away from any orb does nothing
+        air.tick = 10;
+        air.y = 200;
+        air.vy = 2.0;
+        air.onGround = false;
+        CHECK(!w.canAct(air));
+        CHECK(w.step(air, true));
+        CHECK(std::abs(air.vy - (2.0 - p.gravity)) < 1e-12);
+    }
+    {  // orb launch velocities (docs): yellow = jump, pink x0.72, red x1.38, black -15
+        Physics const p;
+        CHECK(p.launchVelocity(orb(0, 0, Color::Yellow)) == p.jumpVelocity);
+        CHECK(std::abs(p.launchVelocity(orb(0, 0, Color::Pink)) - 8.0496) < 0.001);
+        CHECK(std::abs(p.launchVelocity(orb(0, 0, Color::Red)) - 15.4284) < 0.001);
+        CHECK(p.launchVelocity(orb(0, 0, Color::Black)) == -15.0);
+
+        auto w = make({orb(300, 150, Color::Black)});
+        State s;
+        s.tick = static_cast<int>(std::lround(300 / p.dx()));
+        s.y = 150;
+        s.vy = 3.0;
+        s.onGround = false;
+        CHECK(w.step(s, true));
+        CHECK(s.vy == -15.0);  // -15, then gravity, capped at the fall speed limit
+    }
+    {  // a pad clears a spike row that a jump cannot
+        std::vector<Object> spikes;
+        for (int i = 0; i < 4; ++i) spikes.push_back(spike(300 + i * 30));
+        auto plain = make(spikes);
+        CHECK(!solve(plain).solved);
+        spikes.push_back(pad(240));
+        auto w = make(spikes);
+        checkSolved(w, solve(w));
+    }
+    {  // an orb click mid-air clears a spike row that a jump cannot
+        std::vector<Object> spikes;
+        for (int i = 0; i < 6; ++i) spikes.push_back(spike(300 + i * 30));
+        auto plain = make(spikes);
+        CHECK(!solve(plain).solved);
+        spikes.push_back(orb(360, 150));
+        auto w = make(spikes);
+        auto s = solve(w);
+        checkSolved(w, s);
+        if (s.solved) {
+            bool midAir = false;
+            for (int j : s.jumps) {
+                if (!s.path[static_cast<std::size_t>(j)].onGround) midAir = true;
+            }
+            CHECK(midAir);
+            CHECK(!replay(w, {s.jumps.front()}));  // the jump alone is not enough
+        }
     }
 
     {  // macro format
