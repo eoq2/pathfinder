@@ -324,6 +324,16 @@ class $modify(TickpathPlayLayer, PlayLayer) {
         }
         if (!plan.solved) {
             double const percent = 100.0 * plan.furthestTick / world.goalTick();
+            // Objects around where the search got stuck, so the case can be rebuilt.
+            double const stuckX = world.xAt(plan.furthestTick);
+            log::warn("stuck at x={:.2f} (tick {}). Objects near it:", stuckX, plan.furthestTick);
+            char const* kinds[] = {"solid", "hazard", "pad", "orb"};
+            for (auto const& o : world.objects()) {
+                if (o.box.maxX < stuckX - 150.0 || o.box.minX > stuckX + 150.0) continue;
+                log::warn("  {} color={} multi={} box=({:.2f}, {:.2f}) to ({:.2f}, {:.2f})",
+                          kinds[static_cast<int>(o.kind)], static_cast<int>(o.color),
+                          o.multiActivate, o.box.minX, o.box.minY, o.box.maxX, o.box.maxY);
+            }
             notify(fmt::format("{}. Furthest x={:.0f} ({:.0f}% of the way)",
                                plan.outOfBudget ? "Search limit hit" : "No path found",
                                world.xAt(plan.furthestTick), percent),
