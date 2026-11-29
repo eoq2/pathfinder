@@ -67,8 +67,10 @@ struct Physics {
     double redOrbScale = 1.38;
     double blackOrb = -15.0;
 
-    // Fewest ticks between two presses (CPS limit). 1 means no limit. At most 255.
-    int minPressGap = 1;
+    // Fewest ticks between two presses. The game needs the button released for a tick
+    // before a new press counts (a held button does not hit the next orb), so this is
+    // at least 2. The CPS limit can raise it. At most 255.
+    int minPressGap = 2;
 
     double dx() const { return xSpeed / ticksPerSecond; }
 
