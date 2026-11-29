@@ -15,6 +15,7 @@ struct Key {
     std::uint64_t y;
     std::uint64_t vy;
     std::uint64_t tickAndGround;
+    std::uint64_t used;  // last pad and orb
 
     bool operator==(Key const&) const = default;
 };
@@ -24,15 +25,18 @@ struct KeyHash {
         std::uint64_t h = k.y * 0x9E3779B97F4A7C15ull;
         h ^= (h >> 29) ^ (k.vy * 0xBF58476D1CE4E5B9ull);
         h ^= (h >> 31) ^ (k.tickAndGround * 0x94D049BB133111EBull);
+        h ^= (h >> 29) ^ (k.used * 0x9E3779B97F4A7C15ull);
         return static_cast<std::size_t>(h ^ (h >> 32));
     }
 };
 
 Key keyOf(State const& s) {
+    auto const index = [](int i) { return static_cast<std::uint64_t>(static_cast<std::uint32_t>(i)); };
     return {
         std::bit_cast<std::uint64_t>(s.y),
         std::bit_cast<std::uint64_t>(s.vy),
         (static_cast<std::uint64_t>(s.tick) << 1) | (s.onGround ? 1u : 0u),
+        (index(s.lastPad) << 32) | index(s.lastOrb),
     };
 }
 
@@ -53,8 +57,8 @@ Solution attempt(World const& world, double margin, std::size_t maxStates) {
 
     while (!stack.empty()) {
         Frame& frame = stack.back();
-        // The button only matters while the cube is on the ground.
-        int const choices = frame.state.onGround ? 2 : 1;
+        // The button only matters on the ground or while touching an unused orb.
+        int const choices = world.canAct(frame.state) ? 2 : 1;
         if (frame.tried >= choices) {
             stack.pop_back();
             continue;
@@ -88,12 +92,14 @@ Solution attempt(World const& world, double margin, std::size_t maxStates) {
 }
 
 bool sameState(State const& a, State const& b) {
-    return a.y == b.y && a.vy == b.vy && a.onGround == b.onGround;
+    return a.y == b.y && a.vy == b.vy && a.onGround == b.onGround &&
+           a.lastPad == b.lastPad && a.lastOrb == b.lastOrb;
 }
 
 // Tries moving jump number `index` to tick `to`, keeping every other jump where it
-// is. Succeeds if all jumps still happen on the ground and the cube either reaches
-// the goal or gets back to exactly the same state as the original path. On success
+// is. Succeeds if every click still does something (on the ground or on an orb) and
+// the cube either reaches the goal or gets back to exactly the same state as the
+// original path. On success
 // `changed` holds the new states, starting at tick min(old, to) + 1.
 bool tryMove(World const& world, Solution const& solution, std::size_t index, int to,
              std::vector<State>& changed) {
@@ -108,7 +114,7 @@ bool tryMove(World const& world, Solution const& solution, std::size_t index, in
             jump = true;
             ++next;
         }
-        if (jump && !s.onGround) return false;
+        if (jump && !world.canAct(s)) return false;
         if (!world.step(s, jump, solution.margin)) return false;
         changed.push_back(s);
         if (s.tick > std::max(from, to) &&
