@@ -30,6 +30,9 @@ struct Object {
     Rect box;
     Kind kind;
     Color color = Color::Yellow;  // pads and orbs only
+    // Pads and orbs only. In GD 2.2 a pad or orb fires once per attempt unless its
+    // Multi Activate option is on.
+    bool multiActivate = false;
 };
 
 // Rounds a y velocity the way GD does after gravity (PlayerObject::updateJump,
@@ -94,6 +97,9 @@ struct State {
     // not again on every tick the cube keeps touching it.
     int lastPad = -1;
     int lastOrb = -1;
+    // Single-use pads and orbs already fired that the cube can still reach, sorted.
+    // Ones it has moved past are dropped, since they can't be touched again.
+    std::vector<int> used;
     // Ticks until the next press is allowed (CPS limit).
     int cooldown = 0;
 };
@@ -111,6 +117,7 @@ public:
     // The tick at which the cube is past every object.
     int goalTick() const { return m_goalTick; }
     Physics const& physics() const { return m_physics; }
+    std::vector<Object> const& objects() const { return m_objects; }
 
     // Whether a click on this tick does anything: the cube is on the ground or touches
     // an orb it has not used.
@@ -128,6 +135,9 @@ private:
 
     // The first unused orb the cube touches at the start of this tick, or -1.
     int touchedOrb(State const& state) const;
+    // Whether pad or orb `index` can fire for this state.
+    bool available(State const& state, int index) const;
+    void markUsed(State& state, int index) const;
 
     std::vector<Object> m_objects;
     std::vector<std::vector<std::size_t>> m_buckets;
