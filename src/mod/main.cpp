@@ -42,7 +42,9 @@ struct Bot {
     int plannedTick = 0;      // tick the plan wants the jump on
     int pressTick = 0;        // tick the press was sent on
     std::size_t pressNumber = 0;
-    double jumpVelocity = 0.0;
+    double expectedLaunch = 0.0;  // velocity the current click should set
+    double prevYvel = 0.0;        // velocity at the previous full tick
+    int prevTick = -1;
     double gravity = 0.0;
     // Height check on the first planned jump.
     int peakFrom = -1;        // jump tick
@@ -123,6 +125,7 @@ class $modify(TickpathPlayLayer, PlayLayer) {
         bot.peakStarted = false;
         bot.reportedPeak = false;
         bot.awaitingJump = false;
+        bot.prevTick = -1;
     }
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
@@ -164,32 +167,48 @@ class $modify(TickpathPlayLayer, PlayLayer) {
             bot.plannedTick = jumps[bot.nextJump];
             bot.pressTick = tick;
             bot.pressNumber = bot.nextJump + 1;
+            // The velocity the click should set: the sim's velocity after that tick,
+            // before gravity. Negative for a black orb.
+            auto const after = static_cast<std::size_t>(bot.plannedTick + 1);
+            bot.expectedLaunch = after < bot.plan.path.size()
+                                     ? bot.plan.path[after].vy + bot.gravity
+                                     : 0.0;
             ++bot.nextJump;
             this->handleButton(true, kJumpButton, true);
         }
 
         if (isHalfTick) return;
 
-        if (bot.awaitingJump) {
-            double const yvel = m_player1->m_yVelocity;
-            if (yvel > bot.jumpVelocity / 2.0) {
-                // Gravity has run once per tick since the jump started, so the velocity
-                // tells how many ticks ago that was, even if some calls were skipped.
-                int const ticksIn =
-                    static_cast<int>(std::lround((bot.jumpVelocity - yvel) / bot.gravity));
-                int const jumped = tick - ticksIn;
+        double const yvel = m_player1->m_yVelocity;
+        if (bot.awaitingJump && bot.prevTick >= 0) {
+            // Between samples, only gravity should change the velocity. A bigger change
+            // means the click fired: a jump or orb launch up, or a black orb down.
+            // Landing also raises the velocity, but only to about 0, so it is excluded.
+            double const gravityOnly = bot.prevYvel - (tick - bot.prevTick) * bot.gravity;
+            bool const launchedUp = yvel > 1.0 && yvel > gravityOnly + 1.0;
+            bool const launchedDown = yvel < gravityOnly - 1.0;
+            if (launchedUp || launchedDown) {
+                int launched = bot.prevTick;  // somewhere after the previous sample
+                if (launchedUp && bot.expectedLaunch > 0.0) {
+                    // Gravity has run once per tick since the launch, so the velocity
+                    // tells how many ticks ago that was, even if some calls were skipped.
+                    launched = tick - static_cast<int>(std::lround(
+                                          (bot.expectedLaunch - yvel) / bot.gravity));
+                }
                 bot.awaitingJump = false;
                 log::info(
-                    "jump {}: planned tick {}, pressed at {}, game jumped at {} "
-                    "({} ticks after the press, {:+} from the plan)",
-                    bot.pressNumber, bot.plannedTick, bot.pressTick, jumped,
-                    jumped - bot.pressTick, jumped - bot.plannedTick);
+                    "click {}: planned tick {}, pressed at {}, game launched at {} "
+                    "({} ticks after the press, {:+} from the plan), velocity {:.4f}",
+                    bot.pressNumber, bot.plannedTick, bot.pressTick, launched,
+                    launched - bot.pressTick, launched - bot.plannedTick, yvel);
             } else if (tick > bot.pressTick + kJumpWaitTicks) {
                 bot.awaitingJump = false;
-                log::warn("jump {}: pressed at tick {}, but no jump within {} ticks",
+                log::warn("click {}: pressed at tick {}, but no launch within {} ticks",
                           bot.pressNumber, bot.pressTick, kJumpWaitTicks);
             }
         }
+        bot.prevYvel = yvel;
+        bot.prevTick = tick;
 
         auto const& path = bot.plan.path;
         if (!bot.reportedDivergence && tick >= 0 &&
@@ -261,7 +280,10 @@ class $modify(TickpathPlayLayer, PlayLayer) {
         log::info("frame rate cap {:.0f} fps", interval > 0.0 ? 1.0 / interval : 0.0);
         double const startX = m_player1->m_position.x;
         double const startY = m_player1->m_position.y;
-        log::info("start x={:.3f} y={:.3f}, {} objects", startX, startY, data.objects.size());
+        int counts[4] = {};  // by tp::Kind
+        for (auto const& object : data.objects) ++counts[static_cast<int>(object.kind)];
+        log::info("start x={:.3f} y={:.3f}, {} blocks, {} hazards, {} pads, {} orbs", startX,
+                  startY, counts[0], counts[1], counts[2], counts[3]);
         if (std::abs(startY - (physics.floorY + physics.halfSize)) > 1.0) {
             notify("The cube must start on the ground.", NotificationIcon::Error);
             return;
@@ -312,7 +334,6 @@ class $modify(TickpathPlayLayer, PlayLayer) {
         bot.used = true;
         bot.startX = startX;
         bot.dx = physics.dx();
-        bot.jumpVelocity = physics.jumpVelocity;
         bot.gravity = physics.gravity;
         bot.offset = static_cast<int>(Mod::get()->getSettingValue<int64_t>("input-offset"));
         bot.plan = std::move(plan);
