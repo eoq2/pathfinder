@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <map>
+#include <optional>
 
 using namespace geode::prelude;
 
@@ -26,6 +27,26 @@ bool isVisualTrigger(int id) {
             return true;
         default:
             return false;
+    }
+}
+
+struct Launcher {
+    Kind kind;
+    Color color;
+};
+
+// Pads and orbs the simulator handles, by object ID. Blue and green ones flip gravity,
+// so they are not here and get refused.
+std::optional<Launcher> launcherFor(int id) {
+    switch (id) {
+        case 35: return Launcher{Kind::Pad, Color::Yellow};
+        case 140: return Launcher{Kind::Pad, Color::Pink};
+        case 1332: return Launcher{Kind::Pad, Color::Red};
+        case 36: return Launcher{Kind::Orb, Color::Yellow};
+        case 141: return Launcher{Kind::Orb, Color::Pink};
+        case 1333: return Launcher{Kind::Orb, Color::Red};
+        case 1330: return Launcher{Kind::Orb, Color::Black};
+        default: return std::nullopt;
     }
 }
 
@@ -61,6 +82,26 @@ LevelData readLevel(PlayLayer* layer) {
             continue;
         }
 
+        if (auto const launcher = launcherFor(id)) {
+            if (object->m_isNoTouch) continue;
+            // A pad only pushes up when it sits upright on the floor or a block.
+            // Sideways and upside-down pads need gravity changes the sim lacks.
+            bool const upright = std::abs(std::remainder(object->getRotation(), 360.f)) <= 0.5f &&
+                                 !object->isFlipY();
+            if (launcher->kind == Kind::Pad && !upright) {
+                ++unsupported[id];
+                continue;
+            }
+            auto const& rect = object->getObjectRect();
+            if (rect.size.width <= 0.f || rect.size.height <= 0.f) continue;
+            data.objects.push_back({
+                {rect.getMinX(), rect.getMinY(), rect.getMaxX(), rect.getMaxY()},
+                launcher->kind,
+                launcher->color,
+            });
+            continue;
+        }
+
         switch (object->m_objectType) {
             case GameObjectType::Decoration:
             case GameObjectType::SecretCoin:
@@ -93,7 +134,7 @@ LevelData readLevel(PlayLayer* layer) {
             }
 
             default:
-                // Portals, pads, orbs, slopes and anything unknown.
+                // Portals, blue and green pads and orbs, slopes and anything unknown.
                 ++unsupported[id];
                 break;
         }
