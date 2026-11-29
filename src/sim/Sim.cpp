@@ -34,7 +34,7 @@ Physics Physics::forTps(double tps, double cps) {
     p.positionStep = step;
     p.gravity = 0.958199 * step;
     if (cps > 0.0) {
-        p.minPressGap = std::clamp(static_cast<int>(std::ceil(tps / cps)), 1, 255);
+        p.minPressGap = std::clamp(static_cast<int>(std::ceil(tps / cps)), 2, 255);
     }
     return p;
 }
