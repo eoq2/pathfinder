@@ -221,13 +221,15 @@ struct SimPlayer {
     void flipGravity(bool flip, bool noEffects); // 0x14039A1D0 ported
     void hitGroundNoJump(bool notFlipped);       // 0x14039BED0 ported
     void toggleFlyMode(bool enable, bool noEffects); // 0x14039A4F0 ported
-    // Not ported yet: for now they only switch the mode flag.
-    void toggleBirdMode(bool e, bool ne);   // 0x14039A820
-    void toggleRollMode(bool e, bool ne);   // 0x14039B570
-    void toggleDartMode(bool e, bool ne);   // 0x14039AF90
-    void toggleRobotMode(bool e, bool ne);  // 0x14039B6F0
-    void toggleSpiderMode(bool e, bool ne); // 0x14039BA70
-    void toggleSwingMode(bool e, bool ne);  // 0x14039AB20
+    void toggleBirdMode(bool e, bool ne);   // 0x14039A820 ported
+    void toggleRollMode(bool e, bool ne);   // 0x14039B570 ported
+    void toggleRobotMode(bool e, bool ne);  // 0x14039B6F0 ported
+    void toggleDartMode(bool e, bool ne);   // 0x14039AF90 ported (10x10 hitbox, size 20)
+    void toggleSpiderMode(bool e, bool ne); // 0x14039BA70 ported (27x27)
+    void toggleSwingMode(bool e, bool ne);  // 0x14039AB20 ported
+    void togglePlayerScale(bool mini, bool noEffects); // 0x1403A0700 ported (0.6)
+    void resetPlayerIcon();                 // 0x14039B2E0 TODO (assumed: back to 30x30)
+    bool layerFlag12837 = false;            // play layer +12837 (skips the mini burst effect)
     // 0x1403919B0 collidedWithObject -> 0x140391A70 collidedWithObjectInternal (PlayerCollide.cpp).
     // rect == nullptr means "use the object's own rect" (GD passes an all-zero CCRect for that).
     bool collidedWithObject(float dt, SimObject* o, const Rect* rect, bool skipCheck);
