@@ -19,7 +19,7 @@ namespace {
 template <class T>
 T rd(void const* base, size_t off) {
     T v;
-    std::memcpy(&v, static_cast<uint8_t const*>(base) + off, sizeof(T));
+    std::memcpy(static_cast<void*>(&v), static_cast<uint8_t const*>(base) + off, sizeof(T));
     return v;
 }
 
@@ -88,7 +88,7 @@ void tracePlayer(PlayerObject* p, float dt) {
               (int)rd<uint8_t>(p, 2500), (int)rd<uint8_t>(p, 2495), rd<double>(p, 2720));
 }
 
-bool isPlayer1(PlayerObject* p) {
+bool pfIsPlayer1(PlayerObject* p) {   // not "isPlayer1": PlayerObject has its own member with that name
     auto pl = PlayLayer::get();
     return pl && p == pl->m_player1;
 }
@@ -98,7 +98,7 @@ bool isPlayer1(PlayerObject* p) {
 class $modify(PFBaseLayer, GJBaseGameLayer) {
     int checkCollisions(PlayerObject* p, float dt, bool ignoreDamage) {
         int r = GJBaseGameLayer::checkCollisions(p, dt, ignoreDamage);
-        if (g_traceStep >= 0 && isPlayer1(p)) {
+        if (g_traceStep >= 0 && pfIsPlayer1(p)) {
             ++g_traceStep;
             tracePlayer(p, dt);
             if (g_traceStep == 1 || g_traceStep == 120) dumpRuntimeRects(p);
@@ -111,32 +111,32 @@ class $modify(PFBaseLayer, GJBaseGameLayer) {
 class $modify(PFPlayer, PlayerObject) {
     // Pads: the strength (bumpMod) is passed as a float the pseudocode doesn't show.
     void bumpPlayer(float bumpMod, int objectType, bool noEffects, GameObject* object) {
-        if (isPlayer1(this))
+        if (pfIsPlayer1(this))
             log::info("[pad] bumpPlayer s={} bumpMod={} type={} objectId={}", g_traceStep, bumpMod, objectType,
                       object ? object->m_objectID : -1);
         PlayerObject::bumpPlayer(bumpMod, objectType, noEffects, object);
     }
     void propellPlayer(float yVelocity, bool noEffects, int objectType) {
-        if (isPlayer1(this))
+        if (pfIsPlayer1(this))
             log::info("[pad] propellPlayer s={} yVelocity={} type={}", g_traceStep, yVelocity, objectType);
         PlayerObject::propellPlayer(yVelocity, noEffects, objectType);
     }
     // Dash orbs: direction worked out from the orb's rotation.
     void startDashing(DashRingObject* ring) {
         PlayerObject::startDashing(ring);
-        if (isPlayer1(this))
+        if (pfIsPlayer1(this))
             log::info("[dash] s={} dashX={} dashY={} angle={} ringRotation={}", g_traceStep,
                       rd<double>(this, 1392), rd<double>(this, 1400), rd<double>(this, 1408),
                       ring ? static_cast<GameObject*>(ring)->getObjectRotation() : 0.f);
     }
 
     bool pushButton(PlayerButton b) {
-        if (g_traceStep >= 0 && isPlayer1(this))
+        if (g_traceStep >= 0 && pfIsPlayer1(this))
             log::info("[trace] input s={} press {}", g_traceStep, (int)b);
         return PlayerObject::pushButton(b);
     }
     bool releaseButton(PlayerButton b) {
-        if (g_traceStep >= 0 && isPlayer1(this))
+        if (g_traceStep >= 0 && pfIsPlayer1(this))
             log::info("[trace] input s={} release {}", g_traceStep, (int)b);
         return PlayerObject::releaseButton(b);
     }
