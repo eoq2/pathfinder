@@ -1,0 +1,143 @@
+void __fastcall sub_14039BA70(__int64 a1, char a2, char a3)
+{
+  __int64 *v5; // rcx
+  __int64 v6; // rax
+  bool v7; // zf
+  __int64 v8; // rdx
+  __int64 v9; // rcx
+  int v10; // edx
+  cocos2d::CCString *v11; // rax
+  const char *CString; // rax
+  __int64 v13; // r8
+  void **v14; // rdi
+  __int64 v15; // rbx
+  cocos2d::CCSpriteFrameCache *v16; // rax
+  struct cocos2d::CCSpriteFrame *v17; // rax
+  void *v18; // rcx
+  __int64 v19; // rdx
+  __int64 v20; // rbx
+  cocos2d::CCNode *v21; // rcx
+  cocos2d::CCNode *v22; // rcx
+  __int64 v23; // rdx
+  __int16 v24; // [rsp+20h] [rbp-60h] BYREF
+  char v25; // [rsp+22h] [rbp-5Eh]
+  void *v26; // [rsp+30h] [rbp-50h]
+  __int128 v27; // [rsp+38h] [rbp-48h] BYREF
+  __int64 v28; // [rsp+48h] [rbp-38h]
+  __int64 v29; // [rsp+50h] [rbp-30h]
+  void *Block[2]; // [rsp+58h] [rbp-28h] BYREF
+  __int64 v31; // [rsp+68h] [rbp-18h]
+  unsigned __int64 v32; // [rsp+70h] [rbp-10h]
+
+  if ( *(_BYTE *)(a1 + 2494) != a2 )
+  {
+    *(_QWORD *)(a1 + 2008) = *(_QWORD *)(a1 + 2720);
+    *(_BYTE *)(a1 + 2494) = a2;
+    v5 = *(__int64 **)(a1 + 1368);
+    v6 = *v5;
+    v7 = a2 == 0;
+    v8 = *(_QWORD *)(a1 + 3072);
+    if ( v7 )
+    {
+      (*(void (__fastcall **)(__int64 *, __int64, _QWORD))(v6 + 520))(a1: v5, a2: v8, a3: 0);
+      LOBYTE(v19) = 1;
+      (*(void (__fastcall **)(_QWORD, __int64))(**(_QWORD **)(a1 + 1848) + 320LL))(a1: *(_QWORD *)(a1 + 1848), a2: v19);
+      v20 = *(_QWORD *)(*(_QWORD *)(a1 + 2216) + 664LL);
+      sub_140074450(a1: v20);
+      v21 = *(cocos2d::CCNode **)(*(_QWORD *)(v20 + 320) + 688LL);
+      if ( v21 != nullptr )
+        cocos2d::CCNode::stopAllActions(this: v21);
+      v22 = *(cocos2d::CCNode **)(*(_QWORD *)(v20 + 320) + 680LL);
+      if ( v22 != nullptr )
+        cocos2d::CCNode::stopAllActions(this: v22);
+      if ( *(float *)(a1 + 2544) == 1.0 || (v23 = 0, *(_BYTE *)(a1 + 2744) == 0) )
+        v23 = *(unsigned int *)(a1 + 1568);
+      sub_14039DC50(a1, a2: v23);
+      sub_14039B2E0(a1);
+      sub_1403A02A0(a1);
+      *(_WORD *)(a1 + 1832) = 0;
+      *(_BYTE *)(a1 + 1640) = 0;
+      *(_DWORD *)(a1 + 1824) = 0;
+    }
+    else
+    {
+      (*(void (__fastcall **)(__int64 *, __int64, __int64))(v6 + 440))(a1: v5, a2: v8, a3: 2);
+      sub_14039BE30(a1, a2: 33);
+      *(_DWORD *)(a1 + 2736) = 1104674816;
+      *(_DWORD *)(a1 + 764) = 1104674816;
+      *(_DWORD *)(a1 + 768) = 1104674816;
+      *(_QWORD *)(a1 + 2096) = 0x3FF8000000000000LL;
+      *(_WORD *)(a1 + 1832) = 0;
+      *(_BYTE *)(a1 + 1640) = 0;
+      *(_DWORD *)(a1 + 1824) = 0;
+      (*(void (__fastcall **)(__int64))(*(_QWORD *)a1 + 336LL))(a1);
+      v9 = qword_1406C2ED8;
+      if ( qword_1406C2ED8 == 0 )
+      {
+        v26 = operator new(Size: 0x668u);
+        qword_1406C2ED8 = sub_14017AB00(a1: v26);
+        (*(void (__fastcall **)(__int64))(*(_QWORD *)qword_1406C2ED8 + 72LL))(a1: qword_1406C2ED8);
+        v9 = qword_1406C2ED8;
+      }
+      v10 = 69;
+      if ( *(_DWORD *)(v9 + 780) - *(_DWORD *)(v9 + 784) < 69 )
+        v10 = *(_DWORD *)(v9 + 780) - *(_DWORD *)(v9 + 784);
+      if ( v10 < 1 )
+        v10 = 1;
+      v11 = cocos2d::CCString::createWithFormat(a1: "spider_%02d_01_001.png", v10);
+      CString = cocos2d::CCString::getCString(this: v11);
+      *(_OWORD *)Block = 0;
+      v31 = 0;
+      v32 = 0;
+      v13 = -1;
+      do
+        ++v13;
+      while ( CString[v13] != 0 );
+      sub_14003A930(a1: Block, a2: CString);
+      v14 = Block;
+      if ( v32 > 0xF )
+        v14 = (void **)Block[0];
+      v15 = **(_QWORD **)(a1 + 1848);
+      v16 = (cocos2d::CCSpriteFrameCache *)cocos2d::CCSpriteFrameCache::sharedSpriteFrameCache();
+      v17 = cocos2d::CCSpriteFrameCache::spriteFrameByName(this: v16, a2: (const char *)v14);
+      (*(void (__fastcall **)(_QWORD, struct cocos2d::CCSpriteFrame *))(v15 + 992))(a1: *(_QWORD *)(a1 + 1848), a2: v17);
+      if ( *(_BYTE *)(a1 + 2928) != 0 && *(double *)(a1 + 2808) == 0.0 )
+      {
+        v27 = 0;
+        v28 = 6;
+        v29 = 15;
+        strcpy((char *)&v27, "idle01");
+        sub_140040CF0(a1: *(_QWORD *)(a1 + 2216), a2: &v27);
+      }
+      else
+      {
+        sub_1403A14D0(a1);
+      }
+      (*(void (__fastcall **)(_QWORD, _QWORD))(**(_QWORD **)(a1 + 1848) + 320LL))(a1: *(_QWORD *)(a1 + 1848), a2: 0);
+      if ( a3 == 0 )
+      {
+        v24 = 13055;
+        v25 = 50;
+        sub_140397760(a1, a2: &v24);
+      }
+      sub_1403A0220(a1);
+      if ( v32 > 0xF )
+      {
+        v18 = Block[0];
+        if ( v32 + 1 >= 0x1000 )
+        {
+          v18 = *((void **)Block[0] - 1);
+          if ( (unsigned __int64)((char *)Block[0] - (char *)v18 - 8) > 0x1F )
+            invalid_parameter_noinfo_noreturn();
+        }
+        j_j_free(Block: v18);
+      }
+      sub_1403A02A0(a1);
+      *(_WORD *)(a1 + 1832) = 0;
+      *(_BYTE *)(a1 + 1640) = 0;
+      *(_DWORD *)(a1 + 1824) = 0;
+      sub_140398860(a1);
+      sub_1403961C0(a1);
+    }
+  }
+}
