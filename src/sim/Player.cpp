@@ -698,8 +698,10 @@ void SimPlayer::togglePlayerScale(bool mini, bool noEffects) {
     if (playEffects2020 && !flag2017 && !layerFlag12837 && !noEffects) callRand();
     if (isBall && isRotating && !isLocked && !isDashing) { isRotating = false; rotateSpeed = 0.f; }
 }
-// PlayerObject::resetPlayerIcon  0x14039B2E0  TODO: assumed to restore the 30x30 hitbox (the cube
-// values from the live dump); confirm with its pseudocode.
+// PlayerObject::resetPlayerIcon  0x14039B2E0 (batch 12): +764 = +768 = +2736 = 30.0f
+// (1106247680 = 0x41F00000). Everything else in it is the icon, particles and trail.
+// sub_14038D060 at the start, and (when not dashing) +1832/+1640/+1824 = 0 plus
+// sub_14038D220(0) / sub_14038D350 (ball) look like icon-frame resets: not ported.
 void SimPlayer::resetPlayerIcon() { playerSize = 30.0f; hitW = 30.0f; hitH = 30.0f; }
 void SimPlayer::incrementJumps() {}                              // 0x14038CBA0 (stats only?) TODO
 void SimPlayer::spiderTestJump(bool) {}                          // 0x140394340 TODO
