@@ -205,6 +205,61 @@ int main() {
         if (wave.w != 10.f || spider.w != 27.f || mini.w != 18.f) { std::puts("  FAIL"); ++fails; }
     }
 
+    // 11) Pads, checked against the real game (v0.2.2 log): first launch velocity, the
+    //     next step's velocity, and how far the cube rises in that step.
+    {
+        struct Case { ObjType type; const char* name; double vy0, vy1; float dy1; bool upside; };
+        const Case cases[] = {
+            {ObjType::YellowJumpPad, "yellow pad", 16.0, 15.784, 3.5514f, false},
+            {ObjType::PinkJumpPad,   "pink pad",   10.4, 10.184, 0.f,     false},
+            {ObjType::RedJumpPad,    "red pad",    20.0, 19.784, 0.f,     false},
+            {ObjType::GravityPad,    "gravity pad", 6.4,  6.616, 1.4886f, true},
+        };
+        for (const Case& c : cases) {
+            World w; SimPlayer& p = w.p1; hook(w, p);
+            p.y = 105.f; p.isOnGround = p.isOnGround2 = true;
+            SimObject pad; pad.uniqueId = 70; pad.type = c.type;
+            pad.x = 40.f; pad.y = 93.f; pad.width = 30.f; pad.height = 8.f;
+            w.objects.push_back(pad);
+            int t = 0;
+            while (t < 120 && p.yVelocity == 0.0) { step(w, p, dt); ++t; }
+            const double vy0 = p.yVelocity; const float y0 = p.y; const bool up = p.isUpsideDown;
+            step(w, p, dt);
+            const double vy1 = p.yVelocity; const float dy = p.y - y0;
+            std::printf("%s: launch %.6g, next %.6g, rise %.4f, upside down %d\n", c.name, vy0, vy1, dy, (int)up);
+            const bool ok = std::fabs(vy0 - c.vy0) < 1e-9 && std::fabs(vy1 - c.vy1) < 1e-9 && up == c.upside &&
+                            (c.dy1 == 0.f || std::fabs(dy - c.dy1) < 1e-4f);
+            if (!ok) { std::puts("  FAIL"); ++fails; }
+        }
+    }
+
+    // 12) Dual and solo portals; a linked teleport portal (747) moves the cube up by the offset.
+    {
+        World w; SimPlayer& p = w.p1; hook(w, p);
+        p.y = 105.f; p.isOnGround = p.isOnGround2 = true;
+        SimObject d; d.uniqueId = 80; d.type = ObjType::DualPortal; d.x = 40.f; d.y = 120.f; d.width = 34.f; d.height = 86.f;
+        SimObject s; s.uniqueId = 81; s.type = ObjType::SoloPortal; s.x = 200.f; s.y = 120.f; s.width = 34.f; s.height = 86.f;
+        w.objects.push_back(d); w.objects.push_back(s);
+        bool sawDual = false, mirrored = false;
+        for (int t = 0; t < 200; ++t) {
+            step(w, p, dt);
+            if (w.isDual && !sawDual) { sawDual = true; mirrored = w.p2.isUpsideDown && !p.isUpsideDown; }
+        }
+        std::printf("dual: turned on %d, player 2 mirrored %d, solo again %d\n", (int)sawDual, (int)mirrored, (int)!w.isDual);
+        if (!sawDual || !mirrored || w.isDual) { std::puts("  FAIL"); ++fails; }
+
+        World t; SimPlayer& q = t.p1; hook(t, q);
+        q.y = 105.f; q.isOnGround = q.isOnGround2 = true;
+        SimObject in; in.uniqueId = 90; in.objectId = 747; in.type = ObjType::TeleportPortal;
+        in.x = 40.f; in.y = 120.f; in.width = 25.f; in.height = 75.f; in.targetUid = 91;
+        SimObject out; out.uniqueId = 91; out.objectId = 749; out.type = ObjType::Decoration; out.x = 40.f; out.y = 300.f;
+        t.objects.push_back(in); t.objects.push_back(out);
+        float before = 0.f, after = 0.f;
+        for (int k = 0; k < 60 && after == 0.f; ++k) { before = q.y; step(t, q, dt); if (q.y - before > 100.f) after = q.y; }
+        std::printf("teleport 747: y %.1f -> %.1f\n", before, after);
+        if (!(after > 280.f && after < 320.f)) { std::puts("  FAIL"); ++fails; }
+    }
+
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails;
 }
