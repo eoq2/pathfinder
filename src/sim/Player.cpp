@@ -579,6 +579,7 @@ void SimPlayer::flipGravity(bool flip, bool /*noEffects*/) {
 // ============================================================================
 void SimPlayer::toggleFlyMode(bool enable, bool /*noEffects*/) {
     if (isShip == enable) return;
+    // (exit: resetPlayerIcon, see below)
     gameModeChangedTime = totalTime;
     isShip = enable;
     if (enable) switchedToMode(5);
@@ -586,6 +587,7 @@ void SimPlayer::toggleFlyMode(bool enable, bool /*noEffects*/) {
     yVelocity = yVelocity * 0.5;                     // direct write
     isOnGround2 = false;
     isOnGround = false;
+    if (!isShip) resetPlayerIcon();                  // sub_14039B2E0 on exit
 }
 
 // PlayerObject::hitGroundNoJump  0x14039BED0: land without changing the on-ground state.
@@ -609,19 +611,96 @@ void SimPlayer::switchedToMode(int type) {
     if (type != 33) toggleSpiderMode(false, false);
     if (type != 41) toggleSwingMode(false, false);
 }
-// Placeholders until their pseudocode arrives: flag only, plus the ship's common resets.
-static void basicToggle(SimPlayer& p, bool& flag, bool e) {
-    if (flag == e) return;
-    p.gameModeChangedTime = p.totalTime;
-    flag = e;
-    p.isOnGround2 = false; p.isOnGround = false;
+// PlayerObject::toggleBirdMode  0x14039A820 (UFO): same physics as the ship.
+void SimPlayer::toggleBirdMode(bool e, bool) {
+    if (isBird == e) return;
+    gameModeChangedTime = totalTime;
+    isBird = e;
+    if (e) switchedToMode(19);
+    isRotating = false; rotateSpeed = 0.f;
+    yVelocity = yVelocity * 0.5;                     // direct write
+    isOnGround2 = false;
+    isOnGround = false;
+    if (!isBird) resetPlayerIcon();                  // sub_14039B2E0 on exit
 }
-void SimPlayer::toggleBirdMode(bool e, bool)   { basicToggle(*this, isBird, e); }
-void SimPlayer::toggleRollMode(bool e, bool)   { basicToggle(*this, isBall, e); }
-void SimPlayer::toggleDartMode(bool e, bool)   { basicToggle(*this, isDart, e); }
-void SimPlayer::toggleRobotMode(bool e, bool)  { basicToggle(*this, isRobot, e); }
-void SimPlayer::toggleSpiderMode(bool e, bool) { basicToggle(*this, isSpider, e); }
-void SimPlayer::toggleSwingMode(bool e, bool)  { basicToggle(*this, isSwing, e); }
+// PlayerObject::toggleRollMode  0x14039B570 (ball): keeps velocity and ground state.
+void SimPlayer::toggleRollMode(bool e, bool) {
+    if (isBall == e) return;
+    gameModeChangedTime = totalTime;
+    isBall = e;
+    if (e) switchedToMode(16);
+    isRotating = false; rotateSpeed = 0.f;
+}
+// PlayerObject::toggleRobotMode  0x14039B6F0: keeps velocity and ground state, boost timer full.
+void SimPlayer::toggleRobotMode(bool e, bool) {
+    if (isRobot == e) return;
+    gameModeChangedTime = totalTime;
+    isRobot = e;
+    if (e) {
+        switchedToMode(27);
+        robotBoostTime = 1.5;
+    }
+    isRotating = false; rotateSpeed = 0.f;
+}
+// PlayerObject::toggleDartMode  0x14039AF90 (wave): ship physics, 10x10 hitbox, floor size 20.
+void SimPlayer::toggleDartMode(bool e, bool) {
+    if (isDart == e) return;
+    gameModeChangedTime = totalTime;
+    isDart = e;
+    if (e) switchedToMode(26);
+    isRotating = false; rotateSpeed = 0.f;
+    yVelocity = yVelocity * 0.5;
+    isOnGround2 = false;
+    isOnGround = false;
+    if (isDart) { playerSize = 20.0f; hitW = 10.0f; hitH = 10.0f; }
+    else resetPlayerIcon();
+}
+// PlayerObject::toggleSpiderMode  0x14039BA70: 27x27 hitbox, keeps velocity and ground state.
+void SimPlayer::toggleSpiderMode(bool e, bool) {
+    if (isSpider == e) return;
+    gameModeChangedTime = totalTime;
+    isSpider = e;
+    if (e) {
+        switchedToMode(33);
+        playerSize = 27.0f; hitW = 27.0f; hitH = 27.0f;
+        robotBoostTime = 1.5;
+        isRotating = false; rotateSpeed = 0.f;
+    } else {
+        resetPlayerIcon();
+        isRotating = false; rotateSpeed = 0.f;
+    }
+}
+// PlayerObject::toggleSwingMode  0x14039AB20: same physics as the ship.
+void SimPlayer::toggleSwingMode(bool e, bool) {
+    if (isSwing == e) return;
+    gameModeChangedTime = totalTime;
+    isSwing = e;
+    if (e) switchedToMode(41);
+    isRotating = false; rotateSpeed = 0.f;
+    yVelocity = yVelocity * 0.5;
+    isOnGround2 = false;
+    isOnGround = false;
+    if (!isSwing) resetPlayerIcon();
+}
+// PlayerObject::togglePlayerScale  0x1403A0700 (mini portal): 0.6 size, hitbox multipliers follow.
+void SimPlayer::togglePlayerScale(bool mini, bool noEffects) {
+    if (vehicleSize == 1.0f && !mini) return;
+    if (mini) {
+        if (vehicleSize != 1.0f) return;
+        vehicleSize = 0.6f;
+    } else {
+        if (isPlatformer) stateScale = 2;
+        vehicleSize = 1.0f;
+    }
+    rectMulW = vehicleSize;
+    rectMulH = vehicleSize;
+    // The burst effect calls rand() once (it moves the RNG used by random triggers).
+    if (playEffects2020 && !flag2017 && !layerFlag12837 && !noEffects) callRand();
+    if (isBall && isRotating && !isLocked && !isDashing) { isRotating = false; rotateSpeed = 0.f; }
+}
+// PlayerObject::resetPlayerIcon  0x14039B2E0  TODO: assumed to restore the 30x30 hitbox (the cube
+// values from the live dump); confirm with its pseudocode.
+void SimPlayer::resetPlayerIcon() { playerSize = 30.0f; hitW = 30.0f; hitH = 30.0f; }
 void SimPlayer::incrementJumps() {}                              // 0x14038CBA0 (stats only?) TODO
 void SimPlayer::spiderTestJump(bool) {}                          // 0x140394340 TODO
 bool SimPlayer::switchedDirTo(Button) { return true; }           // 0x140397E30 TODO
