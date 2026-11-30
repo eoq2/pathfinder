@@ -1,10 +1,15 @@
 // main.cpp - the Geode side of Pathfinder.
 //
-// For now it does one thing: when a level starts, it writes the physics values that IDA's
-// pseudocode can't show us (defaults, hitbox sizes, vtable entries) to the Geode log, each line
-// starting with "[dump]". Copy those lines back so the simulator can use the real numbers.
+// For now:
+//  - "[dump]" lines: physics values IDA's pseudocode can't show (defaults, hitboxes, vtables),
+//    written on the first level start.
+//  - "[trace]" lines: player 1 after every physics step for the first 10 s of each attempt, plus
+//    every press/release. tests/replay.cpp replays them in the simulator and reports the first
+//    step where the two disagree.
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/PlayerObject.hpp>
 #include <cstring>
 
 using namespace geode::prelude;
@@ -56,7 +61,86 @@ void dumpLayer(PlayLayer* pl) {
               (int)rd<uint8_t>(pl, 14233), rd<float>(pl, 816));
 }
 
+// ---- trace: player 1 after every physics step, for the first 2400 steps of each attempt ----
+int g_traceStep = -1;               // -1 = not tracing
+constexpr int kTraceSteps = 2400;   // 10 s at 240 TPS
+
+void dumpRuntimeRects(PlayerObject* p) {
+    // vtable +1160 = 0x1401976A0 (fresh rect, hidden return pointer), +1168 = 0x140197850 (cached).
+    using RectOut = CCRect* (*)(void*, CCRect*);
+    using RectRef = CCRect const* (*)(void*);
+    auto vt = *reinterpret_cast<void* const* const*>(p);
+    CCRect fresh;
+    reinterpret_cast<RectOut>(vt[1160 / 8])(p, &fresh);
+    auto cached = reinterpret_cast<RectRef>(vt[1168 / 8])(p);
+    log::info("[dump] step {} rect+1160 x={} y={} w={} h={} | rect+1168 x={} y={} w={} h={} | size+2736={} +764={}",
+              g_traceStep, fresh.origin.x, fresh.origin.y, fresh.size.width, fresh.size.height,
+              cached->origin.x, cached->origin.y, cached->size.width, cached->size.height,
+              rd<float>(p, 2736), rd<float>(p, 764));
+}
+
+void tracePlayer(PlayerObject* p, float dt) {
+    log::info("[trace] s={} dt={} x={} y={} vy={} g={} g2={} dead={} mode={}{}{}{}{}{}{}{} t={}",
+              g_traceStep, dt, rd<float>(p, 2704), rd<float>(p, 2708), rd<double>(p, 2464),
+              (int)rd<uint8_t>(p, 2497), (int)rd<uint8_t>(p, 2572), (int)rd<uint8_t>(p, 2496),
+              (int)rd<uint8_t>(p, 2489), (int)rd<uint8_t>(p, 2490), (int)rd<uint8_t>(p, 2491),
+              (int)rd<uint8_t>(p, 2492), (int)rd<uint8_t>(p, 2493), (int)rd<uint8_t>(p, 2494),
+              (int)rd<uint8_t>(p, 2500), (int)rd<uint8_t>(p, 2495), rd<double>(p, 2720));
+}
+
+bool isPlayer1(PlayerObject* p) {
+    auto pl = PlayLayer::get();
+    return pl && p == pl->m_player1;
+}
+
 } // namespace
+
+class $modify(PFBaseLayer, GJBaseGameLayer) {
+    int checkCollisions(PlayerObject* p, float dt, bool ignoreDamage) {
+        int r = GJBaseGameLayer::checkCollisions(p, dt, ignoreDamage);
+        if (g_traceStep >= 0 && isPlayer1(p)) {
+            ++g_traceStep;
+            tracePlayer(p, dt);
+            if (g_traceStep == 1 || g_traceStep == 120) dumpRuntimeRects(p);
+            if (g_traceStep >= kTraceSteps) { log::info("[trace] end"); g_traceStep = -1; }
+        }
+        return r;
+    }
+};
+
+class $modify(PFPlayer, PlayerObject) {
+    // Pads: the strength (bumpMod) is passed as a float the pseudocode doesn't show.
+    void bumpPlayer(float bumpMod, int objectType, bool noEffects, GameObject* object) {
+        if (isPlayer1(this))
+            log::info("[pad] bumpPlayer s={} bumpMod={} type={} objectId={}", g_traceStep, bumpMod, objectType,
+                      object ? object->m_objectID : -1);
+        PlayerObject::bumpPlayer(bumpMod, objectType, noEffects, object);
+    }
+    void propellPlayer(float yVelocity, bool noEffects, int objectType) {
+        if (isPlayer1(this))
+            log::info("[pad] propellPlayer s={} yVelocity={} type={}", g_traceStep, yVelocity, objectType);
+        PlayerObject::propellPlayer(yVelocity, noEffects, objectType);
+    }
+    // Dash orbs: direction worked out from the orb's rotation.
+    void startDashing(DashRingObject* ring) {
+        PlayerObject::startDashing(ring);
+        if (isPlayer1(this))
+            log::info("[dash] s={} dashX={} dashY={} angle={} ringRotation={}", g_traceStep,
+                      rd<double>(this, 1392), rd<double>(this, 1400), rd<double>(this, 1408),
+                      ring ? static_cast<GameObject*>(ring)->getObjectRotation() : 0.f);
+    }
+
+    bool pushButton(PlayerButton b) {
+        if (g_traceStep >= 0 && isPlayer1(this))
+            log::info("[trace] input s={} press {}", g_traceStep, (int)b);
+        return PlayerObject::pushButton(b);
+    }
+    bool releaseButton(PlayerButton b) {
+        if (g_traceStep >= 0 && isPlayer1(this))
+            log::info("[trace] input s={} release {}", g_traceStep, (int)b);
+        return PlayerObject::releaseButton(b);
+    }
+};
 
 class $modify(PFPlayLayer, PlayLayer) {
     struct Fields {
@@ -65,6 +149,11 @@ class $modify(PFPlayLayer, PlayLayer) {
 
     void resetLevel() {
         PlayLayer::resetLevel();
+        g_traceStep = 0;                                   // trace every attempt
+        auto p1 = m_player1;
+        log::info("[trace] start x={} y={} vy={} g={} upside={} speed={}",
+                  rd<float>(p1, 2704), rd<float>(p1, 2708), rd<double>(p1, 2464),
+                  (int)rd<uint8_t>(p1, 2497), (int)rd<uint8_t>(p1, 2495), rd<float>(p1, 2548));
         if (m_fields->dumped) return;
         m_fields->dumped = true;
         log::info("[dump] ---- Pathfinder dump (GD 2.2081) ----");
