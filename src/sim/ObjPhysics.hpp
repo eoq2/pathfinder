@@ -89,4 +89,8 @@ struct SimObject {
                                           offX, offY, x, y, rectMulW, rectMulH); }
 };
 
+// Facing helpers (gravity pads), ObjPhysics.cpp
+bool objectFacesDown(const SimObject& o);
+bool objectFacesLeft(const SimObject& o);
+
 } // namespace pf
