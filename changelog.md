@@ -29,6 +29,11 @@
 - Macros are now saved in a `macros` folder inside the mod's save folder. Macros saved by
   older versions are not listed.
 
+### Fixed
+- Rows of orbs next to each other. The path could press on two ticks in a row, but the
+  game needs the button released for a tick before the next orb counts. Presses are now
+  at least 2 ticks apart, and playback releases after 1 tick.
+
 ### Still not supported
 - Game modes other than cube, speed changes, portals, saws, slopes and most triggers.
   Levels using them are refused with the reason in the log.
