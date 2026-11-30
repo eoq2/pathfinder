@@ -27,7 +27,7 @@ struct SimPlayer {
     double yVelocity = 0.0;              // +2464 m_yVelocity, clamped to [-1000, 1000]
     double platformerXVelocity = 0.0;    // +2808 m_platformerXVelocity, clamped to [-1000, 1000]
     float  playerSpeed = 0.9f;           // +2548 m_playerSpeed (speed portal value)
-    double speedMultiplier = 5.77;       // +1976 m_speedMultiplier  (TODO confirm value)
+    double speedMultiplier = 5.7700018882751465; // +1976 m_speedMultiplier (live value)
     float  vehicleSize = 1.f;            // +2544 m_vehicleSize (1 = normal, other = mini)
 
     // Pending horizontal shift, spread over ticks (max 2% of a tick's x move per tick).
@@ -84,8 +84,8 @@ struct SimPlayer {
     bool affectedByForces = false;       // +2964
 
     // ---- jump / gravity (from updateJump) ------------------------------------
-    double jumpVelocity = 11.180032;     // +1984 (bindings: m_yStart) jump strength  TODO confirm default
-    double gravity = 0.958199;           // +1992 m_gravity
+    double jumpVelocity = 11.180031776428223; // +1984 (bindings: m_yStart) jump strength (live value)
+    double gravity = 0.9581990242004395; // +1992 m_gravity (live value, = 0.958199f)
     bool wasJumpBuffered = false;        // +2439 jumpBuffered at end of last updateJump
     bool wasRobotJump = false;           // +2440 copy of releasedSinceJump
     bool releasedSinceJump = false;      // +2460 (bindings: m_touchedPad) set by releaseButton
@@ -128,7 +128,9 @@ struct SimPlayer {
     bool flag1624 = false;               // +1624 (standing on a moving object)
 
     // ---- collision bookkeeping (reset every step) -----------------------------
-    float playerSize = 30.f;             // +2736 (bindings: m_unkAngle1) used as the player's size  TODO confirm
+    float playerSize = 30.f;             // +2736 floor-height size (live: cube 30, wave 20)
+    float hitW = 30.f, hitH = 30.f;      // +764 / +768 hitbox size (live: cube 30, wave 10)
+    float hitMulW = 1.f, hitMulH = 1.f;  // +1160 / +1164 (live: 1)
     bool wasTeleported = false;          // +1376 m_wasTeleported
     bool fixGravityBug = false;          // +1377 m_fixGravityBug
     bool flag2713 = false;               // +2713 m_unkA99 (flips the gravity sign in playerIsFallingBugged)
@@ -155,7 +157,7 @@ struct SimPlayer {
     World* world = nullptr;              // set by World (for deaths, breakable blocks)
     int playerIndex = 0;                 // 0 = player 1, 1 = player 2 (activation bookkeeping)
     int uniqueId = 0;                    // +924
-    float rectMulW = 1.f, rectMulH = 1.f; // +916 / +920 (getObjectRect multipliers)  TODO real player values
+    float rectMulW = 1.f, rectMulH = 1.f; // +916 / +920 (getObjectRect multipliers; live: 1)
     int collidedObjectId = 0;            // +1544 m_collidedObject (block we stand on; moving platforms)
     double platformVelY = 0.0;           // +1584 how fast the block under/over us moved (units per dt)
     double platformVel1592 = 0.0;        // +1592
@@ -233,22 +235,29 @@ struct SimPlayer {
     void checkSnapJumpToObject(SimObject* o); // 0x140393CB0 TODO
     void switchedToMode(int type);       // 0x14039BE30 ported
     void postCollision(float dt, bool isHalfTick); // 0x14038D580 (PostCollision.cpp)
-    void boostPlayer(float yVel);        // 0x14039FEE0 TODO
+    void boostPlayer(float yVel);        // 0x14039FEE0 ported
     void ringJump(SimObject* ring, bool skipCheck); // 0x140398C00 ported (custom/teleport/dash orbs TODO)
-    void bumpPad(float bumpMod, ObjType type, bool noEffects, SimObject* pad); // PlayerObject::bumpPlayer 0x14039F6A0 TODO
-    void reversePlayer(SimObject* o);    // 0x140398430 TODO
-    void startDashing(SimObject* ring);  // 0x140395910 TODO
-    void resetTouchedRings(bool removeAll); // 0x1403982E0 TODO (placeholder: clear)
+    void bumpPad(float bumpMod, ObjType type, bool noEffects, SimObject* pad); // PlayerObject::bumpPlayer 0x14039F6A0 ported
+    void propellPlayer(float yVel, bool noEffects, ObjType type); // 0x14039F850 ported
+    void doReversePlayer(bool reverse);  // 0x140398510 TODO
+    bool reverseSync = false;            // +1378 m_reverseSync
+    double dashAngle = 0.0;              // +1408 m_dashAngle
+    int dashRingId = 0;                  // +1424 m_dashRing
+    bool flag2992 = false;               // +2992
+    void reversePlayer(SimObject* o);    // 0x140398430 ported
+    void startDashing(SimObject* ring);  // 0x140395910 ported (angle arg of ccpForAngle assumed degrees->radians)
+    void resetTouchedRings(bool removeAll); // 0x1403982E0 ported
     void incrementJumps();               // 0x14038CBA0
     void spiderTestJump(bool dynamic);   // 0x140394340
     bool switchedDirTo(Button b);        // 0x140397E30
 
     // Player hitbox: getObjectRect() with the player's own size and scale.
     // TODO: the two multipliers getObjectRect() passes (asm of 0x1401976A0), and width/height (+1160/+1164).
-    Rect rect() const { return objectRect(30.f, 30.f, vehicleSize, vehicleSize, false, false, 0.f, 0.f, x, y, rectMulW, rectMulH); }
+    // getObjectRect: +1160 * +764 by +1164 * +768, times +916/+920 (all from the live dump).
+    Rect rect() const { return objectRect(hitMulW, hitMulH, hitW, hitH, false, false, 0.f, 0.f, x, y, rectMulW, rectMulH); }
     // Inner hitbox (vtable +1160, getObjectRect2 0x140197850): touching a block with this kills.
     // TODO: real sizes. 0.3 of the outer box is a placeholder.
-    Rect innerRect() const { return objectRect(30.f, 30.f, vehicleSize, vehicleSize, false, false, 0.f, 0.f, x, y, 0.3f, 0.3f); }
+    Rect innerRect() const { return objectRect(hitMulW, hitMulH, hitW, hitH, false, false, 0.f, 0.f, x, y, 0.3f, 0.3f); }
     std::set<int> forceBlocksUsed;       // +2968 m_jumpPadRelated: force-block ids already applied this step
     void event(int id, int material = 0) { if (gameEvent) gameEvent(eventCtx, id, material); }
 
