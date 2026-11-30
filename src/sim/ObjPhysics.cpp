@@ -354,11 +354,11 @@ bool World::playerCircleCollision(SimPlayer& p, SimObject& o) {
         return (float)((float)(pr.w * 0.5f) + r) >= std::sqrt(dx * dx + dy * dy);
     }
     if (o.x >= pr.minX() && o.x <= pr.maxX() && o.y >= pr.minY() && o.y <= pr.maxY()) return true;
-    auto far = [&](float cx, float cy) {
+    auto isOutside = [&](float cx, float cy) {
         const float dx = cx - o.x, dy = cy - o.y;
         return r <= std::fabs(std::sqrt(dx * dx + dy * dy));
     };
-    if (far(pr.maxX(), pr.maxY()) && far(pr.maxX(), pr.minY()) && far(pr.minX(), pr.minY()) && far(pr.minX(), pr.maxY()))
+    if (isOutside(pr.maxX(), pr.maxY()) && isOutside(pr.maxX(), pr.minY()) && isOutside(pr.minX(), pr.minY()) && isOutside(pr.minX(), pr.maxY()))
         return false;
     return true;
 }
