@@ -73,6 +73,7 @@ struct SimObject {
     bool stick1310 = false;      // +1310: standing on it sets stateBoostY = 2
     short material = 0;          // +1022 ground material (sounds/events)
     bool freeMode = false;       // portal +1764: no corridor bounds
+    bool noGridSnap1776 = false; // portal +1776: corridor not snapped to the 30 grid
     bool iceFlag1305 = false;    // +1305: standing on it sets isOnIce
     bool flag1304 = false;       // +1304: don't follow it when it moves away
     bool flag1308 = false;       // +1308: follow it from further away (20 instead of 5 per dt)
@@ -85,6 +86,29 @@ struct SimObject {
     float rotationX = 0, rotationY = 0; // CCNode getRotationX/Y (vtable +360/+376): skew
 
     float rectMulW = 1, rectMulH = 1; // +916 / +920
+
+    // ---- touch-triggered triggers (playerTouchedTrigger 0x140217F50) ----
+    bool touchTriggered = false; // +1488 m_isTouchTriggered
+    bool touchMulti1756 = false; // +1756: one activation for all players (player key 0)
+    bool touchHold1680 = false;  // +1680: re-arms when the player leaves and touches again (assumed)
+
+    // ---- teleport portals / orbs (teleportPlayer 0x14020FDB0) ----
+    int  targetUid = 0;          // +1864 linked exit object (unique id here)
+    float tpYOffset = 0;         // +1876 exit y offset (= target.y - portal.y when linked)
+    int  tpRandomGroup = 0;      // +1480 > 0: pick a random exit from this group  TODO (groups not loaded)
+    bool tpFlag1880 = false;     // +1880: layer +1280 = 0.5 (camera?)
+    bool tpFlag1888 = false;     // +1888: calls sub_14039FC60(player, +1900)  TODO
+    int  tpArg1900 = 0;          // +1900
+    bool tpOverrideVel = false;  // +1881: set the player's velocity
+    float tpVelocity = 0;        // +1884
+    bool tpAddVel = false;       // +1912: add to the velocity instead of setting it
+    bool tpKeepOffset = false;   // +1904: keep the player's offset from the portal
+    bool tpIgnoreX = false;      // +1905
+    bool tpIgnoreY = false;      // +1906
+    int  tpGravity = 0;          // +1908: 1 normal, 2 flipped, 3 toggle
+    bool tpFlag1913 = false;     // +1913: layer +1888 = {1,1}
+    bool tpSnapGround = false;   // +1914: lastGroundedPos = position after the teleport
+    bool tpRedirectDash = false; // +1915: turn an active dash  TODO
     Rect rect() const { return objectRect(scaleX, scaleY, width, height, absScale, rotated90,
                                           offX, offY, x, y, rectMulW, rectMulH); }
 };
