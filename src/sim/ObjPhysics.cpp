@@ -11,7 +11,7 @@
 namespace pf {
 
 void World::collisionCheckObjects(SimPlayer& p, std::vector<SimObject*>& objects) {
-    const Rect pr = p.rect();
+    Rect pr = p.rect();
 
     for (SimObject* o : objects) {
         if (o->type == ObjType::Decoration || o->disabled || o->removed) continue;
@@ -114,12 +114,22 @@ void World::collisionCheckObjects(SimPlayer& p, std::vector<SimObject*>& objects
             finishPortal();
             break;
         case ObjType::Modifier: case ObjType::EnterEffectObject:
-            playerTouchedTrigger(p, *o);                             // speed portals etc. 0x140217F50 TODO
+            playerTouchedTrigger(p, *o);                             // touch triggers (speed portals) 0x140217F50
             break;
-        case ObjType::DualPortal: case ObjType::SoloPortal:
+        case ObjType::DualPortal:                                    // case 0x17
             if (!canBeActivatedByPlayer(p, *o)) break;
             markPortal();
-            toggleDualMode(*o, o->type == ObjType::DualPortal, p);   // 0x1402168D0 TODO
+            p2.flag2728 = true;
+            toggleDualMode(o, true, &p);                             // 0x1402168D0
+            p2.flag2728 = false;
+            finishPortal();                                          // sub_1401993B0 + vtable +1320
+            break;
+        case ObjType::SoloPortal:                                    // case 0x18
+            if (!canBeActivatedByPlayer(p, *o)) break;
+            markPortal();
+            toggleDualMode(o, false, &p);
+            finishPortal();
+            p.event(58);
             break;
         case ObjType::Slope:
             collidedWithSlope(p, *o);                                // 0x14038F810 TODO
@@ -127,7 +137,8 @@ void World::collisionCheckObjects(SimPlayer& p, std::vector<SimObject*>& objects
         case ObjType::TeleportPortal:
             if (!canBeActivatedByPlayer(p, *o)) break;
             p.event(59);
-            teleportPlayer(*o, p);                                   // 0x14020FDB0 TODO
+            teleportPlayer(*o, p);                                   // 0x14020FDB0
+            pr = p.rect();                                           // LABEL_223: the player moved
             break;
         case ObjType::Special:
             // Lines 783-852: special blocks set a per-step state counter to 2
@@ -354,10 +365,7 @@ bool World::playerCircleCollision(SimPlayer& p, SimObject& o) {
 
 // ---- stubs, named after the GD function each waits for ---------------------
 void World::togglePlayerScale(SimPlayer& p, bool mini, bool ne) { p.togglePlayerScale(mini, ne); } // 0x1403A0700
-void World::playerTouchedTrigger(SimPlayer&, SimObject&) {}            // 0x140217F50
-void World::toggleDualMode(SimObject&, bool, SimPlayer&) {}            // 0x1402168D0
 void World::collidedWithSlope(SimPlayer&, SimObject&) {}               // 0x14038F810
-void World::teleportPlayer(SimObject&, SimPlayer&) {}                  // 0x14020FDB0
 void World::calculateForceToTarget(SimObject&, SimPlayer&, float& fx, float& fy) { fx = fy = 0.f; } // 0x1404C1EC0
 
 } // namespace pf
