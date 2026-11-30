@@ -1,0 +1,208 @@
+// Small functions from batch 1, pasted inline in chat (GD 2.2081 Windows, IDA Free pseudocode).
+
+// ===== GJBaseGameLayer::getModifiedDelta  0x1402377B0 =====
+double __fastcall sub_1402377B0(__int64 self, float dt)
+{
+  double v3; double v4; float v5; double result;
+  if ( *(int *)(self + 12964) > 0 )
+  {
+    cocos2d::CCDirector::sharedDirector();
+    --*(_DWORD *)(self + 12964);
+    dt = 0.0;
+  }
+  v3 = fminf(1.0, *(float *)(self + 816)) * 0.004166666666666667;
+  v4 = (float)(dt + *(double *)(self + 12880));
+  v5 = v4 / v3;
+  result = (double)(int)roundf(X: v5) * v3;
+  *(double *)(self + 12880) = v4 - result;
+  return result;
+}
+
+// ===== GJBaseGameLayer::processCommands  0x140239C60 =====
+void __fastcall sub_140239C60(__int64 self, float dt, bool isHalfTick, bool isLastTick)
+{
+  float v8; int v9; __int64 v10; int v11; __int64 v12; int v13; int v14; bool v15;
+  __int64 v16; unsigned __int64 v17; int v18; int v19;
+
+  *(_DWORD *)(self + 1004) = *(_DWORD *)(self + 992);
+  if ( dt > 0.0 )
+  {
+    v8 = roundf(X: *(float *)(self + 816) * 1000.0);
+    v9 = *(_DWORD *)(self + 992);
+    v10 = *(unsigned int *)(self + 1012);
+    v11 = (int)v8;
+    if ( isHalfTick )
+    {
+      *(_DWORD *)(self + 992) = v9 + 1;
+      v12 = (__int64)(float)((float)((float)v11 * 0.5) + (float)v10);
+    }
+    else
+    {
+      *(_DWORD *)(self + 992) = v9 + 2;
+      LODWORD(v12) = v10 + v11;
+    }
+    *(_DWORD *)(self + 1012) = v12;
+  }
+  if ( *(_BYTE *)(self + 12874) == 0 )
+  {
+    if ( dt > 0.0 )
+    {
+      v13 = *(_DWORD *)(self + 1000);
+      if ( isHalfTick ) v14 = v13 + 1; else v14 = v13 + 2;
+      *(_DWORD *)(self + 1000) = v14;
+    }
+    v15 = *(_BYTE *)(self + 14233) == 0 && *(_BYTE *)(self + 14234) == 0 || isLastTick;
+    sub_140231D10(self, dt, clearInputQueue: v15);
+    v16 = *(_QWORD *)(self + 13080);
+    v17 = *(int *)(self + 13312);
+    if ( v17 < (*(_QWORD *)(self + 13088) - v16) >> 4 )
+    {
+      v18 = *(_DWORD *)(self + 1004) - *(_DWORD *)(self + 13052);
+      *(_DWORD *)(self + 13052) = *(_DWORD *)(self + 1004);
+      if ( v17 < (*(_QWORD *)(self + 13088) - v16) >> 4 )
+      {
+        do
+        {
+          *(_DWORD *)(v16 + 16LL * (int)v17 + 8) = v18;
+          v18 = 0;
+          LODWORD(v17) = *(_DWORD *)(self + 13312) + 1;
+          *(_DWORD *)(self + 13312) = v17;
+          v16 = *(_QWORD *)(self + 13080);
+        }
+        while ( (int)v17 < (unsigned __int64)((*(_QWORD *)(self + 13088) - v16) >> 4) );
+      }
+    }
+  }
+  v19 = *(_DWORD *)(self + 2156);
+  if ( v19 > 0 && --*(_DWORD *)(self + 2160) < 0 )
+  {
+    *(_DWORD *)(self + 2160) = 120;
+    *(_DWORD *)(self + 2156) = v19 - 1;
+  }
+}
+
+// ===== PlayerObject::pushButton  0x140397F40 =====
+char __fastcall sub_140397F40(__int64 a1, unsigned int a2)
+{
+  if ( *(_BYTE *)(a1 + 3016) == 0 )
+  {
+    v27 = a2;
+    *(_BYTE *)sub_1400CDBF0(a1: a1 + 3000, a2: &v27) = 1;
+  }
+  if ( *(_BYTE *)(a1 + 2602) != 0 || *(_BYTE *)(a1 + 2603) != 0 )
+    return 0;
+  if ( a2 == 1 )
+  {
+    if ( *(_BYTE *)(a1 + 2437) == 0 )
+      sub_1403A0680(a1);
+    *(_WORD *)(a1 + 2437) = 257;
+    *(_BYTE *)(a1 + 2016) = 0;
+    sub_14005E0D0(a1: a1 + 2120);
+    v4 = *(cocos2d::CCArray **)(a1 + 2616);
+    *(_BYTE *)(a1 + 2441) = *(_BYTE *)(a1 + 2437);
+    *(_BYTE *)(a1 + 2442) = *(_BYTE *)(a1 + 2438);
+    *(_DWORD *)(a1 + 2443) = 0;
+    if ( cocos2d::CCArray::count(this: v4) != 0 )
+    {
+      v6 = cocos2d::CCArray::count(this: *(cocos2d::CCArray **)(a1 + 2616));
+      v7 = v6;
+      if ( v6 > 0 )
+      {
+        v8 = cocos2d::CCArray::createWithCapacity(a1: v6);
+        v9 = cocos2d::CCArray::createWithCapacity(a1: v7);
+        v10 = *(_QWORD *)(a1 + 2616);
+        v11 = v9;
+        if ( v10 != 0 )
+        {
+          v12 = *(unsigned int **)(v10 + 56);
+          v13 = *v12;
+          if ( (_DWORD)v13 != 0 )
+          {
+            v14 = *((cocos2d::CCObject ***)v12 + 2);
+            for ( i = &v14[v13 - 1]; v14 <= i; ++v14 )
+            {
+              v16 = *v14;
+              if ( *v14 == nullptr ) break;
+              if ( *((_BYTE *)v16 + 1856) != 0 )
+              {
+                sub_140398C00(self: a1);            // ringJump(ring, ?)  args lost
+                *(_BYTE *)(a1 + 2437) = 0;
+                return 1;
+              }
+              v17 = (*(__int64 (__fastcall **)(cocos2d::CCObject *))(*(_QWORD *)v16 + 1632LL))(a1: *v14);
+              v18 = v8;
+              if ( v17 != 36 ) v18 = v11;
+              cocos2d::CCArray::addObject(this: v18, a2: v16);
+            }
+          }
+        }
+        // then: ringJump for every object in v8 (type 36 first), then every object in v11
+        // (pseudocode loops call sub_140398C00(self: a1) with the ring argument lost)
+      }
+    }
+    else if ( (*(_BYTE *)(a1 + 2491) != 0
+            || *(_BYTE *)(a1 + 2489) == 0 && *(_BYTE *)(a1 + 2490) == 0
+            && *(_BYTE *)(a1 + 2492) == 0 && *(_BYTE *)(a1 + 2500) == 0
+            && *(_BYTE *)(a1 + 2437) != 0)
+           && *(_BYTE *)(a1 + 2497) != 0 )
+    {
+      sub_14038B900(a1, a2: 0.0);
+    }
+  }
+  else if ( a2 - 2 <= 1 )
+  {
+    sub_140397E30(a1, a2);
+  }
+  return 1;
+}
+
+// ===== PlayerObject::releaseButton  0x1403981D0 =====
+bool __fastcall sub_1403981D0(__int64 a1, int a2)
+{
+  if ( a2 == 5 )
+  {
+    sub_1403981D0(a1, a2: 2);
+    sub_1403981D0(a1, a2: 3);
+    return *(_BYTE *)(a1 + 2603) == 0;
+  }
+  if ( *(_BYTE *)(a1 + 3016) == 0 )
+  {
+    v7 = a2;
+    *(_BYTE *)sub_1400CDBF0(a1: a1 + 3000, a2: &v7) = 0;
+  }
+  if ( *(_BYTE *)(a1 + 2603) != 0 ) return false;
+  if ( *(_BYTE *)(a1 + 2437) != 0 ) sub_1403A0680(a1);
+  if ( a2 != 1 )
+  {
+    if ( a2 == 2 ) { *(_BYTE *)(a1 + 2817) = 0; v6 = *(double *)(a1 + 2808) >= 0.0; }
+    else
+    {
+      if ( a2 != 3 ) return true;
+      v6 = *(double *)(a1 + 2808) <= 0.0;
+      *(_BYTE *)(a1 + 2816) = 0;
+    }
+    if ( !v6 ) *(_BYTE *)(a1 + 2904) = 0;
+    return true;
+  }
+  v5 = *(_BYTE *)(a1 + 2532) == 0;
+  *(_WORD *)(a1 + 2437) = 0;
+  *(_BYTE *)(a1 + 2460) = 1;
+  if ( !v5 ) { sub_140396650(a1); return true; }
+  return true;
+}
+
+// ===== PlayerObject::collidedWithObject  0x1403919B0 =====
+char __fastcall sub_1403919B0(__int64 a1, float a2, __int64 a3, const cocos2d::CCRect *a4, char a5)
+{
+  if ( *(_BYTE *)(a1 + 2499) != 0 )   // sideways gameplay -> rotated version
+  {
+    v8 = cocos2d::CCRect::CCRect(this: (cocos2d::CCRect *)v13, a2: a4);
+    v9 = (unsigned int)cocos2d::CCRect::CCRect(this: (cocos2d::CCRect *)v14, a2: v8);
+    return sub_14038F140(a1, a2: v10, a3, a4: v9, a5, a6: 0, a7: 0);   // handleRotatedCollisionInternal
+  }
+  else
+  {
+    v12 = cocos2d::CCRect::CCRect(this: (cocos2d::CCRect *)v14, a2: a4);
+    return sub_140391A70(self: (__int64 *)a1, a2, a3, a4: v12, a5);    // collidedWithObjectInternal
+  }
+}

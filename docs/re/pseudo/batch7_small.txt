@@ -1,0 +1,31 @@
+// Batch 7 small functions (pasted in chat)
+
+// ===== GJBaseGameLayer::bumpPlayer  0x1402179D0 =====  (pads)
+double __fastcall sub_1402179D0(__int64 a1, __int64 a2, unsigned __int8 *a3)
+{
+  if ( sub_1402178C0(a1, a2, a3) )                               // canBeActivatedByPlayer
+  {
+    player->lastPortalPos (+2560) = pad position + (0, -10);
+    pad->vtable+1368(player);                                     // activatedByPlayer
+    player+2688 = pad;
+    if ( a3[1796] != 0 ) sub_140398430(a1: a2, a2: a3);           // reversePlayer
+    sub_14039F6A0(a1: a2, a2: v10 /*lost float*/, a3: type, a4: a3[1052], a5: a3);  // PlayerObject::bumpPlayer
+    events: objectTypeToGameEvent(type), 9
+  }
+}
+
+// ===== GJBaseGameLayer::playerTouchedRing  0x140217E40 =====  (orbs)
+__int64 __fastcall sub_140217E40(__int64 a1, __int64 a2, __int64 a3)
+{
+  if ( *(_BYTE *)(a3 + 760) == 0 ) { map(a1+1352)[ring uid] = ring; event 7; }
+  if ( !player->touchingRings(+2616)->containsObject(ring) ) addObject(ring);
+  player->touchedRings set (+2624).insert(ring uid);
+  ring->vtable+1656(*(a1+992));                                   // remember the step
+  if ( !ship && !ufo && !wave && !swing && *(_BYTE *)(a3 + 1856) == 0 )
+    return sub_140398C00(self: a2);                               // ringJump(ring, ?) args lost
+}
+
+// ===== GameObject::getBoxOffset  0x1401A17D0 =====
+// if offset(+716) == (0,0) return it; otherwise (when the level is rotated (+698 on the play layer)
+// or the object is dirty (+724)) recompute: worldSpace(+716) - worldSpace(0,0), converted to the
+// parent's node space -> the offset rotated/scaled with the object. Cached at +728.

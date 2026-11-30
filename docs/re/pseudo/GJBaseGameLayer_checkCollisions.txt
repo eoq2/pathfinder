@@ -1,0 +1,655 @@
+__int64 __fastcall sub_1402137F0(__int64 a1, __int64 a2, float a3, char a4)
+{
+  float v4; // xmm12_4
+  char v7; // r12
+  char v8; // al
+  __int64 v9; // rbx
+  __int64 v10; // rbx
+  float v11; // xmm6_4
+  float v12; // xmm0_4
+  float v13; // xmm10_4
+  float v14; // xmm8_4
+  float v15; // xmm7_4
+  bool v16; // si
+  bool v17; // r15
+  __int64 v18; // rbx
+  __int64 v19; // rax
+  cocos2d::CCPoint *v20; // rax
+  double v21; // xmm0_8
+  float *v22; // rax
+  __int64 v23; // rbx
+  cocos2d::CCPoint *v24; // rax
+  __int64 v25; // r8
+  float *v26; // rax
+  __int64 v27; // rbx
+  cocos2d::CCPoint *v28; // rax
+  double v29; // xmm0_8
+  float v30; // xmm7_4
+  float v31; // xmm0_4
+  float v32; // xmm12_4
+  bool v33; // zf
+  float v34; // xmm7_4
+  float v35; // xmm9_4
+  char v36; // si
+  double v37; // xmm1_8
+  double v38; // xmm1_8
+  float v39; // xmm6_4
+  char v40; // r12
+  float *v41; // rax
+  __int64 v42; // rbx
+  cocos2d::CCPoint *v43; // rax
+  __int64 v44; // r8
+  double v45; // xmm0_8
+  double v46; // xmm7_8
+  char v47; // si
+  double v48; // xmm1_8
+  double v49; // xmm1_8
+  float v50; // xmm6_4
+  char v51; // r12
+  float v52; // xmm7_4
+  float *v53; // rax
+  __int64 v54; // rbx
+  cocos2d::CCPoint *v55; // rax
+  int v56; // r8d
+  float v58; // xmm0_4
+  int v59; // ebx
+  float v60; // xmm0_4
+  int v61; // r10d
+  int v62; // r9d
+  __int64 v63; // r11
+  __int64 v64; // rdx
+  int v65; // r8d
+  float v66; // esi
+  int v67; // r10d
+  int *v68; // rbx
+  __int64 v69; // r13
+  __int64 v70; // r8
+  _QWORD *v71; // rcx
+  __int64 v72; // rdx
+  int v73; // edx
+  float v74; // r12d
+  __int64 v75; // r15
+  _QWORD *v76; // rbx
+  __int64 v77; // rsi
+  int v78; // ecx
+  __int64 v79; // rdx
+  __int64 v80; // r10
+  int v81; // r9d
+  bool v82; // r15
+  cocos2d::CCRect *v83; // r13
+  float MaxX; // xmm7_4
+  float MinX; // xmm8_4
+  float MaxY; // xmm9_4
+  float MinY; // xmm10_4
+  int v88; // r12d
+  int v89; // ecx
+  __int64 v90; // rbx
+  float v91; // xmm6_4
+  const cocos2d::CCRect *v92; // rax
+  cocos2d::CCRect *v93; // rax
+  unsigned int v94; // eax
+  int v95; // edx
+  const cocos2d::CCRect *v96; // rax
+  __int64 v97; // rbx
+  __int64 v98; // rcx
+  const cocos2d::CCRect *v99; // rax
+  float v100; // xmm6_4
+  float v101; // xmm7_4
+  float v102; // xmm8_4
+  float v103; // xmm9_4
+  __int64 v104; // rdx
+  int v105; // r12d
+  __int64 v106; // r15
+  __int64 v107; // rbx
+  __int64 v108; // rsi
+  __int64 v109; // rax
+  __int64 v110; // r8
+  int *v111; // [rsp+38h] [rbp-99h]
+  __int64 v112; // [rsp+38h] [rbp-99h]
+  __int64 v113; // [rsp+40h] [rbp-91h] BYREF
+  __int64 v114; // [rsp+50h] [rbp-81h] BYREF
+  float v115; // [rsp+5Ch] [rbp-75h]
+  void *v116; // [rsp+138h] [rbp+67h] BYREF
+  float v117; // [rsp+140h] [rbp+6Fh] BYREF
+  float v118; // [rsp+144h] [rbp+73h]
+  float v119; // [rsp+148h] [rbp+77h]
+  char v120; // [rsp+150h] [rbp+7Fh]
+
+  v120 = a4;
+  v119 = a3;
+  v4 = a3;
+  v7 = *(_BYTE *)(a2 + 1376);
+  *(_BYTE *)(a2 + 1376) = 0;
+  *(_BYTE *)(a2 + 2112) = 0;
+  *(_QWORD *)(a2 + 2392) = 0;
+  *(_QWORD *)(a2 + 2400) = 0;
+  *(_QWORD *)(a2 + 2408) = 0;
+  *(_QWORD *)(a2 + 2416) = 0;
+  *(_BYTE *)(a2 + 2481) = *(_BYTE *)(a2 + 2480);
+  *(_BYTE *)(a2 + 2480) = 0;
+  v8 = *(_BYTE *)(a2 + 2572);
+  *(_BYTE *)(a2 + 2872) = v8;
+  if ( v8 != 0 && *(_BYTE *)(a2 + 2905) == 0 && *(_BYTE *)(a2 + 2906) == 0 && *(int *)(a2 + 2876) > 0 )
+  {
+    *(_DWORD *)(a2 + 2876) = 0;
+    *(_QWORD *)(a2 + 2880) = *(_QWORD *)(a2 + 2720);
+  }
+  if ( *(_BYTE *)(a2 + 1641) != 0 )
+    *(_QWORD *)(a2 + 1648) = 0;
+  else
+    *(_BYTE *)(a2 + 1641) = 1;
+  sub_14005D290(a1: a2 + 1760);
+  v9 = *(_QWORD *)(a2 + 1648);
+  if ( v9 != 0 )
+  {
+    LODWORD(v116) = *(_DWORD *)(v9 + 924);
+    *(_QWORD *)(*(_QWORD *)sub_14024E530(a1: a2 + 1760, a2: &v114, a3: &v116) + 24LL) = v9;
+  }
+  v10 = *(_QWORD *)(a2 + 1656);
+  if ( v10 != 0 )
+  {
+    LODWORD(v116) = *(_DWORD *)(v10 + 924);
+    *(_QWORD *)(*(_QWORD *)sub_14024E530(a1: a2 + 1760, a2: &v114, a3: &v116) + 24LL) = v10;
+  }
+  v11 = 0.0;
+  v12 = *(float *)(a2 + 2544);
+  v13 = *(float *)(a2 + 2736);
+  if ( v12 != 1.0 )
+    v11 = (float)((float)(1.0 - v12) * v13) * 0.5;
+  v14 = v13 * 0.5;
+  v15 = (float)((float)(v13 * 0.5) + 90.0) - v11;
+  v16 = *(_BYTE *)(a1 + 785) == 0
+     && (*(_BYTE *)(a2 + 2489) != 0
+      || *(_BYTE *)(a2 + 2490) != 0
+      || *(_BYTE *)(a2 + 2492) != 0
+      || *(_BYTE *)(a2 + 2500) != 0
+      || *(_BYTE *)(a2 + 2491) != 0
+      || *(_BYTE *)(a2 + 2494) != 0
+      || *(_BYTE *)(a1 + 1058) != 0);
+  LOBYTE(v117) = *(_BYTE *)(a2 + 3128);
+  *(_BYTE *)(a2 + 3128) = 0;
+  v17 = false;
+  if ( *(_BYTE *)(a1 + 12446) != 0 )
+  {
+    if ( *(float *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) < -30.0 )
+    {
+      *(_QWORD *)(a2 + 2808) = 0;
+      v18 = *(_QWORD *)a2;
+      v19 = (*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2);
+      v20 = cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)&v116, a2: -30.0, a3: *(float *)(v19 + 4));
+      (*(void (__fastcall **)(__int64, cocos2d::CCPoint *))(v18 + 184))(a1: a2, a2: v20);
+    }
+  }
+  else if ( *(_BYTE *)(a2 + 2498) != 0 )
+  {
+    v17 = *(float *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) < -30.0;
+  }
+  if ( v15 <= *(float *)((*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) + 4)
+    || v16
+    && (*(_BYTE *)(a2 + 2489) != 0
+     || *(_BYTE *)(a2 + 2490) != 0
+     || *(_BYTE *)(a2 + 2492) != 0
+     || *(_BYTE *)(a2 + 2500) != 0
+     || *(_BYTE *)(a2 + 2491) != 0
+     || *(_BYTE *)(a1 + 1058) != 0
+     || *(_BYTE *)(a2 + 2494) != 0) )
+  {
+    if ( *(float *)((*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) + 4) > (float)(v11 + *(float *)(a1 + 13992)) )
+      v17 = true;
+  }
+  else if ( *(_BYTE *)(a2 + 2495) != 0 )
+  {
+    v21 = *(double *)(a2 + 2048);
+    if ( v21 != 0.0 && *(double *)(a2 + 2720) - v21 < 0.10000000149011612 )
+    {
+      v22 = (float *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2);
+      v23 = *(_QWORD *)a2;
+      v24 = cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)&v116, a2: *v22, a3: v15);
+      (*(void (__fastcall **)(__int64, cocos2d::CCPoint *))(v23 + 184))(a1: a2, a2: v24);
+      LOBYTE(v25) = 1;
+      sub_14039BF30(a1: a2, a2: 0, a3: v25);
+      sub_140393FF0(a1: a2, a2: 0);
+      *(_BYTE *)(a2 + 2572) = 0;
+      return 0;
+    }
+    v17 = true;
+  }
+  else if ( *(_BYTE *)(a2 + 2588) == 0 )
+  {
+    v26 = (float *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2);
+    v27 = *(_QWORD *)a2;
+    v28 = cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)&v116, a2: *v26, a3: v15);
+    (*(void (__fastcall **)(__int64, cocos2d::CCPoint *))(v27 + 184))(a1: a2, a2: v28);
+    sub_14039BF30(a1: a2, a2: 0, a3: 0);
+    sub_140393FF0(a1: a2, a2: 1);
+  }
+  if ( !v16 || v7 != 0 )
+    goto LABEL_135;
+  v29 = sub_140213770(a1);
+  v30 = *(float *)&v29;
+  sub_140213690(a1);
+  v32 = v30 - *(float *)(a1 + 1892);
+  if ( *(_BYTE *)(a2 + 2489) == 0 || (v33 = *(_BYTE *)(a2 + 2437) == 0, LOBYTE(v116) = 1, v33) )
+    LOBYTE(v116) = 0;
+  v34 = (float)(v30 - v14) + v11;
+  v35 = (float)(v14 + v31) - v11;
+  if ( *(float *)((*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) + 4) <= v34 )
+  {
+    if ( v35 <= *(float *)((*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) + 4) )
+      goto LABEL_134;
+    if ( *(_BYTE *)(a2 + 2481) != 0
+      && (float)(v35 - (float)(v13 * 0.5)) > *(float *)((*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2)
+                                                      + 4) )
+    {
+      v17 = true;
+      goto LABEL_134;
+    }
+    if ( *(_BYTE *)(a2 + 2489) != 0
+      || *(_BYTE *)(a2 + 2490) != 0
+      || *(_BYTE *)(a2 + 2492) != 0
+      || *(_BYTE *)(a2 + 2500) != 0
+      || *(_BYTE *)(a2 + 2491) != 0
+      || *(_BYTE *)(a2 + 2494) != 0
+      || *(int *)(a2 + 2940) > 0
+      || *(_BYTE *)(a2 + 2495) == 0 )
+    {
+      v47 = 0;
+      v50 = *(double *)(a2 + 2464);
+      if ( *(_BYTE *)(a2 + 2495) == 0
+        && (*(_BYTE *)(a2 + 2489) == 0 && *(_BYTE *)(a2 + 2492) == 0 || *(_BYTE *)(a2 + 2438) == 0)
+        && v32 != 0.0 )
+      {
+        v51 = 1;
+        goto LABEL_109;
+      }
+    }
+    else
+    {
+      v47 = 1;
+      v48 = *(double *)(a2 + 2048);
+      if ( v48 == 0.0 || *(double *)(a2 + 2720) - v48 >= 0.20000000298023224 )
+      {
+        v49 = *(double *)(a2 + 2008);
+        if ( v49 == 0.0 )
+        {
+LABEL_69:
+          v17 = true;
+          goto LABEL_134;
+        }
+        if ( *(double *)(a2 + 2720) - v49 >= 0.20000000298023224 )
+        {
+          v17 = true;
+          goto LABEL_134;
+        }
+      }
+      v50 = *(double *)(a2 + 2464);
+    }
+    v51 = 0;
+LABEL_109:
+    v52 = 0.0;
+    if ( v47 == 0
+      && (*(_BYTE *)(a2 + 2489) != 0 || *(_BYTE *)(a2 + 2492) != 0)
+      && *(_BYTE *)(a2 + 2438) != 0
+      && *(float *)(a1 + 424) != *(float *)(a1 + 428) )
+    {
+      v52 = 1.0;
+    }
+    v53 = (float *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2);
+    v54 = *(_QWORD *)a2;
+    v55 = cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)&v114, a2: *v53, a3: v52 + v35);
+    (*(void (__fastcall **)(__int64, cocos2d::CCPoint *))(v54 + 184))(a1: a2, a2: v55);
+    if ( v47 != 0 )
+    {
+      *(_QWORD *)(a2 + 2464) = 0;
+      *(_BYTE *)(a2 + 2572) = 0;
+      *(_BYTE *)(a2 + 2497) = 0;
+    }
+    else if ( *(_BYTE *)(a2 + 2489) == 0 && *(_BYTE *)(a2 + 2500) == 0 || *(double *)(a2 + 2464) < 0.0 )
+    {
+      sub_14039BF30(a1: a2, a2: 0, a3: *(unsigned __int8 *)(a2 + 2495));
+    }
+    sub_140393FF0(a1: a2, a2: *(_BYTE *)(a2 + 2495) == 0);
+    if ( v51 != 0 && *(double *)(a2 + 2464) > v50 || *(_BYTE *)(a2 + 2495) != 0 && (_BYTE)v116 != 0 && v32 < 0.0 )
+      sub_140388D10(self: a2, velocity: v50, type: v56);
+    goto LABEL_133;
+  }
+  if ( *(_BYTE *)(a2 + 2481) == 0
+    || *(float *)((*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) + 4) <= (float)(v14 + v34) )
+  {
+    if ( *(_BYTE *)(a2 + 2489) != 0
+      || *(_BYTE *)(a2 + 2490) != 0
+      || *(_BYTE *)(a2 + 2492) != 0
+      || *(_BYTE *)(a2 + 2500) != 0
+      || *(_BYTE *)(a2 + 2491) != 0
+      || *(_BYTE *)(a2 + 2494) != 0
+      || *(int *)(a2 + 2940) > 0
+      || *(_BYTE *)(a2 + 2495) != 0 )
+    {
+      v36 = 0;
+      v39 = *(double *)(a2 + 2464);
+      if ( *(_BYTE *)(a2 + 2495) != 0
+        && (*(_BYTE *)(a2 + 2489) == 0 && *(_BYTE *)(a2 + 2492) == 0 || *(_BYTE *)(a2 + 2438) == 0)
+        && v32 != 0.0 )
+      {
+        v40 = 1;
+        goto LABEL_72;
+      }
+    }
+    else
+    {
+      v36 = 1;
+      v37 = *(double *)(a2 + 2048);
+      if ( v37 == 0.0 || *(double *)(a2 + 2720) - v37 >= 0.20000000298023224 )
+      {
+        v38 = *(double *)(a2 + 2008);
+        if ( v38 == 0.0 || *(double *)(a2 + 2720) - v38 >= 0.20000000298023224 )
+          goto LABEL_69;
+      }
+      v39 = *(double *)(a2 + 2464);
+    }
+    v40 = 0;
+LABEL_72:
+    v41 = (float *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2);
+    v42 = *(_QWORD *)a2;
+    v43 = cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)&v114, a2: *v41, a3: v34);
+    (*(void (__fastcall **)(__int64, cocos2d::CCPoint *))(v42 + 184))(a1: a2, a2: v43);
+    if ( v36 != 0 )
+    {
+      *(_QWORD *)(a2 + 2464) = 0;
+      *(_BYTE *)(a2 + 2572) = 0;
+      *(_BYTE *)(a2 + 2497) = 0;
+    }
+    else if ( *(double *)(a2 + 2464) > 0.0 )
+    {
+      LOBYTE(v44) = *(_BYTE *)(a2 + 2495) == 0;
+      sub_14039BF30(a1: a2, a2: 0, a3: v44);
+    }
+    sub_140393FF0(a1: a2, a2: *(_BYTE *)(a2 + 2495) != 0);
+    if ( v40 != 0 && v39 > *(double *)(a2 + 2464) || *(_BYTE *)(a2 + 2495) == 0 && (_BYTE)v116 != 0 && v32 > 0.0 )
+    {
+      v45 = v39;
+      v46 = (double)(int)v39;
+      if ( v39 != v46 )
+        v45 = round(X: (v45 - v46) * 1000.0) / 1000.0 + v46;
+      *(double *)(a2 + 2464) = v45;
+    }
+LABEL_133:
+    *(_BYTE *)(a2 + 2481) = 0;
+    goto LABEL_134;
+  }
+  v17 = true;
+LABEL_134:
+  v4 = v119;
+LABEL_135:
+  if ( LOBYTE(v117) != 0 && v17 )
+  {
+    if ( v120 != 0 )
+      return 1;
+    (*(void (__fastcall **)(__int64, __int64, _QWORD))(*(_QWORD *)a1 + 1128LL))(a1, a2, a3: 0);
+    return 1;
+  }
+  *(_BYTE *)(a2 + 3128) = v17;
+  if ( *(float *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) > 0.0 )
+  {
+    if ( *(float *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) < 10000000.0 )
+      v58 = *(float *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) * *(float *)(a1 + 13984);
+    else
+      v58 = *(float *)(a1 + 13984) * 10000000.0;
+  }
+  else
+  {
+    v58 = 0.0;
+  }
+  v59 = (int)v58;
+  if ( *(float *)((*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) + 4) > 0.0 )
+  {
+    if ( *(float *)((*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) + 4) < 10000000.0 )
+      v60 = *(float *)((*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 200LL))(a1: a2) + 4)
+          * *(float *)(a1 + 13988);
+    else
+      v60 = *(float *)(a1 + 13988) * 10000000.0;
+  }
+  else
+  {
+    v60 = 0.0;
+  }
+  v61 = (int)v60;
+  v62 = 0;
+  if ( v59 - 1 >= 0 )
+    v62 = v59 - 1;
+  v63 = *(_QWORD *)(a1 + 13744);
+  v64 = (*(_QWORD *)(a1 + 13752) - v63) >> 3;
+  v65 = v59 + 1;
+  if ( v59 + 1 >= (unsigned __int64)(v64 - 1) )
+    v65 = v64 - 1;
+  v66 = 0.0;
+  if ( v61 - 1 >= 0 )
+    LODWORD(v66) = v61 - 1;
+  v117 = v66;
+  v67 = v61 + 1;
+  LODWORD(v116) = v67;
+  v68 = (int *)(a1 + 12692);
+  v111 = (int *)(a1 + 12692);
+  *(_DWORD *)(a1 + 12692) = 0;
+  *(_DWORD *)(a1 + 12728) = 0;
+  if ( v63 != *(_QWORD *)(a1 + 13752) )
+  {
+    v69 = v62;
+    v114 = v65;
+    v111 = (int *)(a1 + 12692);
+    if ( v62 <= (__int64)v65 )
+    {
+      v70 = SLODWORD(v66);
+      v113 = SLODWORD(v66);
+      do
+      {
+        v71 = *(_QWORD **)(*(_QWORD *)(a1 + 13744) + 8 * v69);
+        if ( v71 != nullptr )
+        {
+          v72 = (__int64)(v71[1] - *v71) >> 3;
+          if ( v67 >= (unsigned __int64)(v72 - 1) )
+            v73 = v72 - 1;
+          else
+            v73 = v67;
+        }
+        else
+        {
+          v73 = -1;
+        }
+        v74 = v66;
+        v75 = v70;
+        v112 = v73;
+        if ( v70 <= v73 )
+        {
+          do
+          {
+            v76 = *(_QWORD **)(**(_QWORD **)(*(_QWORD *)(a1 + 13744) + 8 * v69) + 8 * v75);
+            if ( v76 != nullptr )
+            {
+              v77 = *(int *)(**(_QWORD **)(*(_QWORD *)(a1 + 13912) + 8 * v69) + 4 * v75);
+              if ( ((1 << (LOBYTE(v74) & 0x1F))
+                  & *(_DWORD *)(**(_QWORD **)(*(_QWORD *)(a1 + 13960) + 8 * v69)
+                              + 4 * ((unsigned __int64)SLODWORD(v74) >> 5))) != 0 )
+              {
+                sub_140251360(
+                  a1: *v76,
+                  a2: *v76 + 8 * v77,
+                  a3: *(int *)(**(_QWORD **)(*(_QWORD *)(a1 + 13912) + 8 * v69) + 4 * v75),
+                  a4: sub_140205210);
+                v78 = 0;
+                if ( (int)v77 > 0 )
+                {
+                  v79 = 0;
+                  do
+                  {
+                    *(_DWORD *)(*(_QWORD *)(v79 + *v76) + 628LL) = v78++;
+                    v79 += 8;
+                  }
+                  while ( v78 < (int)v77 );
+                }
+                v80 = **(_QWORD **)(*(_QWORD *)(a1 + 13960) + 8 * v69);
+                *(_DWORD *)(v80 + 4 * ((unsigned __int64)SLODWORD(v74) >> 5)) &= ~(1 << (LOBYTE(v74) & 0x1F));
+              }
+              sub_140214960(a1, a2, a3: (_DWORD)v76, a4: v77, a5: LODWORD(v4));
+            }
+            ++LODWORD(v74);
+            ++v75;
+          }
+          while ( v75 <= v112 );
+          v70 = v113;
+          v67 = (int)v116;
+          v66 = v117;
+        }
+        ++v69;
+      }
+      while ( v69 <= v114 );
+      v68 = (int *)(a1 + 12692);
+      v111 = (int *)(a1 + 12692);
+    }
+  }
+  v81 = *(_DWORD *)(a1 + 13816);
+  if ( v81 > 0 )
+    sub_140214960(a1, a2, a3: a1 + 13792, a4: v81, a5: LODWORD(v4));
+  v82 = *(_QWORD *)(a2 + 1544) != 0 && *(_BYTE *)(a2 + 1624) != 0;
+  v83 = (cocos2d::CCRect *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 1168LL))(a1: a2);
+  MaxX = cocos2d::CCRect::getMaxX(this: v83);
+  MinX = cocos2d::CCRect::getMinX(this: v83);
+  MaxY = cocos2d::CCRect::getMaxY(this: v83);
+  MinY = cocos2d::CCRect::getMinY(this: v83);
+  v88 = 0;
+  v89 = *v68;
+  if ( *v68 > 0 )
+  {
+    while ( 1 )
+    {
+      v90 = *(_QWORD *)(*(_QWORD *)(a1 + 12704) + 8LL * (v89 - v88) - 8);
+      if ( *(_BYTE *)(v90 + 654) == 0 )
+        break;
+LABEL_203:
+      ++v88;
+      v89 = *v111;
+      if ( v88 >= *v111 )
+        goto LABEL_204;
+    }
+    if ( *(_BYTE *)(v90 + 872) != 0 )
+      (*(void (__fastcall **)(__int64))(*(_QWORD *)v90 + 1168LL))(a1: v90);
+    if ( v82 && *(__int16 *)(v90 + 1176) > 0 )
+    {
+      v91 = v4 * 5.0;
+      cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)&v117, a2: (const cocos2d::CCPoint *)(v90 + 1232));
+      (*(void (__fastcall **)(__int64, void **))(*(_QWORD *)v90 + 1192LL))(a1: v90, a2: &v116);
+      if ( *(float *)&v116 == v117 && *((float *)&v116 + 1) == v118 )
+        goto LABEL_197;
+      if ( *(_BYTE *)(a2 + 2495) != 0 )
+      {
+        if ( *((float *)&v116 + 1) <= v118 )
+        {
+LABEL_197:
+          v82 = true;
+          goto LABEL_198;
+        }
+      }
+      else if ( v118 <= *((float *)&v116 + 1) )
+      {
+        goto LABEL_197;
+      }
+      v92 = (const cocos2d::CCRect *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)v90 + 1168LL))(a1: v90);
+      cocos2d::CCRect::CCRect(this: (cocos2d::CCRect *)&v114, a2: v92);
+      v115 = v115 + v91;
+      if ( *(_BYTE *)(a2 + 2495) != 0 )
+        *((float *)&v114 + 1) = *((float *)&v114 + 1) - v91;
+      v93 = (cocos2d::CCRect *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 1168LL))(a1: a2);
+      if ( !cocos2d::CCRect::intersectsRect(this: v93, a2: (const cocos2d::CCRect *)&v114) )
+        goto LABEL_197;
+      *(_QWORD *)(a2 + 1536) = v90;
+      v82 = false;
+    }
+LABEL_198:
+    if ( cocos2d::CCRect::getMinX(this: (cocos2d::CCRect *)(v90 + 856)) <= MaxX
+      && MinX <= cocos2d::CCRect::getMaxX(this: (cocos2d::CCRect *)(v90 + 856))
+      && cocos2d::CCRect::getMinY(this: (cocos2d::CCRect *)(v90 + 856)) <= MaxY
+      && MinY <= cocos2d::CCRect::getMaxY(this: (cocos2d::CCRect *)(v90 + 856)) )
+    {
+      v94 = (unsigned int)cocos2d::CCRect::CCRect(
+                            this: (cocos2d::CCRect *)&v113,
+                            a2: (const cocos2d::CCRect *)&unk_1406C2458);
+      sub_1403919B0(a1: a2, a2: v95, a3: v90, a4: v94, a5: 0);
+      v96 = (const cocos2d::CCRect *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 1168LL))(a1: a2);
+      cocos2d::CCRect::operator=(this: v83, a2: v96);
+      MaxX = cocos2d::CCRect::getMaxX(this: v83);
+      MinX = cocos2d::CCRect::getMinX(this: v83);
+      MaxY = cocos2d::CCRect::getMaxY(this: v83);
+      MinY = cocos2d::CCRect::getMinY(this: v83);
+    }
+    goto LABEL_203;
+  }
+LABEL_204:
+  v97 = *(_QWORD *)(a1 + 3488);
+  if ( *(_BYTE *)(v97 + 2496) != 0 && *(_BYTE *)(v97 + 2025) != 0 )
+  {
+    v98 = qword_1406C2ED8;
+    if ( qword_1406C2ED8 == 0 )
+    {
+      v116 = operator new(Size: 0x668u);
+      qword_1406C2ED8 = sub_14017AB00(a1: v116);
+      (*(void (__fastcall **)(__int64))(*(_QWORD *)qword_1406C2ED8 + 72LL))(a1: qword_1406C2ED8);
+      v98 = qword_1406C2ED8;
+    }
+    sub_1403B7F00(a1: *(_QWORD *)(v98 + 520), a2: 0);
+    *(_BYTE *)(v97 + 2025) = 0;
+  }
+  v99 = (const cocos2d::CCRect *)(*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 1168LL))(a1: a2);
+  cocos2d::CCRect::operator=(this: v83, a2: v99);
+  v100 = cocos2d::CCRect::getMaxX(this: v83);
+  v101 = cocos2d::CCRect::getMinX(this: v83);
+  v102 = cocos2d::CCRect::getMaxY(this: v83);
+  v103 = cocos2d::CCRect::getMinY(this: v83);
+  (*(void (__fastcall **)(__int64))(*(_QWORD *)a2 + 1400LL))(a1: a2);
+  if ( *(int *)(a1 + 12728) <= 0 )
+  {
+LABEL_227:
+    sub_14038D580(a1: a2, a2: v104, a3: *(unsigned __int8 *)(a1 + 14232));
+    return 0;
+  }
+  v105 = 0;
+  v106 = 0;
+  while ( 1 )
+  {
+    v107 = *(_QWORD *)(v106 + *(_QWORD *)(a1 + 12736));
+    if ( *(_BYTE *)(v107 + 654) == 0 )
+    {
+      if ( *(_BYTE *)(v107 + 872) != 0 )
+        (*(void (__fastcall **)(__int64))(*(_QWORD *)v107 + 1168LL))(a1: v107);
+      if ( *(float *)(v107 + 908) <= 0.0 )
+        break;
+      if ( (unsigned __int8)sub_140211DF0(a1, a2, a3: v107) != 0 )
+        goto LABEL_221;
+    }
+LABEL_226:
+    ++v105;
+    v106 += 8;
+    if ( v105 >= *(_DWORD *)(a1 + 12728) )
+      goto LABEL_227;
+  }
+  if ( cocos2d::CCRect::getMinX(this: (cocos2d::CCRect *)(v107 + 856)) > v100
+    || v101 > cocos2d::CCRect::getMaxX(this: (cocos2d::CCRect *)(v107 + 856))
+    || cocos2d::CCRect::getMinY(this: (cocos2d::CCRect *)(v107 + 856)) > v102
+    || v103 > cocos2d::CCRect::getMaxY(this: (cocos2d::CCRect *)(v107 + 856)) )
+  {
+    goto LABEL_226;
+  }
+LABEL_221:
+  if ( *(_BYTE *)(v107 + 744) != 0 && (*(_BYTE *)(*(_QWORD *)(a1 + 3504) + 463LL) == 0 || *(float *)(v107 + 908) <= 0.0) )
+  {
+    v108 = (*(__int64 (__fastcall **)(__int64))(*(_QWORD *)v107 + 1392LL))(a1: v107);
+    v109 = (*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 1392LL))(a1: a2);
+    if ( (unsigned __int8)sub_14006E130(a1: v108, a2: v109, a3: v109) == 0
+      || (unsigned __int8)sub_14006E130(a1: v110, a2: v108, a3: v110) == 0 )
+    {
+      goto LABEL_226;
+    }
+  }
+  if ( v120 == 0 )
+    (*(void (__fastcall **)(__int64, __int64, __int64))(*(_QWORD *)a1 + 1128LL))(a1, a2, a3: v107);
+  return 1;
+}

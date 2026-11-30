@@ -1,0 +1,87 @@
+// ObjPhysics.hpp - level objects and their hitboxes, as GD sees them (2.2081 Windows).
+#pragma once
+#include <vector>
+
+namespace pf {
+
+// GameObjectType (object +928). Numbers checked against collisionCheckObjects' switch.
+enum class ObjType : int {
+    Solid = 0, Hazard = 2, InverseGravityPortal = 3, NormalGravityPortal = 4, ShipPortal = 5,
+    CubePortal = 6, Decoration = 7, YellowJumpPad = 8, PinkJumpPad = 9, GravityPad = 10,
+    YellowJumpRing = 11, PinkJumpRing = 12, GravityRing = 13, InverseMirrorPortal = 14,
+    NormalMirrorPortal = 15, BallPortal = 16, RegularSizePortal = 17, MiniSizePortal = 18,
+    UfoPortal = 19, Modifier = 20, Breakable = 21, SecretCoin = 22, DualPortal = 23,
+    SoloPortal = 24, Slope = 25, WavePortal = 26, RobotPortal = 27, TeleportPortal = 28,
+    GreenRing = 29, Collectible = 30, UserCoin = 31, DropRing = 32, SpiderPortal = 33,
+    RedJumpPad = 34, RedJumpRing = 35, CustomRing = 36, DashRing = 37, GravityDashRing = 38,
+    CollisionObject = 39, Special = 40, SwingPortal = 41, GravityTogglePortal = 42,
+    SpiderOrb = 43, SpiderPad = 44, EnterEffectObject = 45, TeleportOrb = 46, AnimatedHazard = 47,
+};
+
+struct Rect {
+    float x = 0, y = 0, w = 0, h = 0;          // cocos2d::CCRect: origin + size, floats
+    float minX() const { return x; }
+    float maxX() const { return x + w; }
+    float minY() const { return y; }
+    float maxY() const { return y + h; }
+    // cocos2d-x 2.x CCRect::intersectsRect
+    bool intersects(const Rect& o) const {
+        return !(maxX() < o.minX() || o.maxX() < minX() || maxY() < o.minY() || o.maxY() < minY());
+    }
+};
+
+// GameObject::getObjectRect(float, float) 0x1401976C0, written for any object/player.
+inline Rect objectRect(float width, float height, float scaleX, float scaleY, bool absScale,
+                       bool rotated90, float offX, float offY, float posX, float posY,
+                       float mulW, float mulH) {
+    float w, h;
+    if (absScale) { h = (height < 0 ? -height : height) * scaleY; w = (width < 0 ? -width : width) * scaleX; }
+    else          { h = height * scaleY;                          w = width * scaleX; }
+    w = w * mulW;
+    h = h * mulH;
+    if (rotated90) { const float t = w; w = h; h = t; }
+    const float cx = posX + offX, cy = posY + offY;              // CCPoint::operator+
+    return Rect{ cx - (float)(w * 0.5f), cy - (float)(h * 0.5f), w, h };
+}
+
+struct SimObject {
+    int uniqueId = 0;            // +924
+    int objectId = 0;            // +1036 (the editor object ID, e.g. 1859)
+    ObjType type = ObjType::Solid; // +928
+    float x = 0, y = 0;          // real position (vtable +1192)
+    float lastX = 0, lastY = 0;  // +1232 position last step (moving objects)
+    float width = 30, height = 30; // +1160 / +1164 hitbox size
+    float scaleX = 1, scaleY = 1;  // +764 / +768
+    bool absScale = false;       // +877
+    bool rotated90 = false;      // +912
+    float offX = 0, offY = 0;    // getBoxOffset() 0x1401A17D0  TODO port
+    float radius = 0;            // +908 (> 0: circle hitbox)
+    bool hasOrientedBox = false; // +744 (rotated hitbox, needs the OBB test)
+    bool disabled = false;       // +654
+    bool removed = false;        // +978 (picked up / destroyed)
+    bool noEffects = false;      // +1052
+    bool flag1302 = false;       // +1302
+    int playerFilter1256 = 0;    // +1256 (==1: only for one player id)
+    int playerFilterId = 0;      // +1792
+    int forceBlockId = 0;        // +1872 (force blocks with an id push once)
+    bool activatedByPlayer = false; // vtable +1376 / +1368 bookkeeping (any player)
+    unsigned activatedMask = 0;  // per player (bit = playerIndex)
+    bool multiActivate = false;  // vtable +1576(isPlatformer): uses the per-contact map  TODO real rule
+    bool flag1301 = false;       // +1301: no top/bottom snapping (passable?)
+    bool stick1309 = false;      // +1309: standing on it sets stateBoostX = 2
+    bool stick1310 = false;      // +1310: standing on it sets stateBoostY = 2
+    short material = 0;          // +1022 ground material (sounds/events)
+    bool freeMode = false;       // portal +1764: no corridor bounds
+    bool iceFlag1305 = false;    // +1305: standing on it sets isOnIce
+    bool flag1304 = false;       // +1304: don't follow it when it moves away
+    bool flag1308 = false;       // +1308: follow it from further away (20 instead of 5 per dt)
+    bool reverses1796 = false;   // +1796: pad/orb reverses the player's direction
+    bool exclusiveRing1856 = false; // +1856: this orb is used alone on a click, and never auto-used
+    bool flag760 = false;        // +760
+    int lastTouchedStep = 0;     // vtable +1656
+
+    Rect rect() const { return objectRect(width, height, scaleX, scaleY, absScale, rotated90,
+                                          offX, offY, x, y, 1.f, 1.f); }
+};
+
+} // namespace pf

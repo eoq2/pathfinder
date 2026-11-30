@@ -1,0 +1,75 @@
+// Batch 3 small functions (pasted in chat)
+
+// xmmword_140623F50 = 1000000010000000100000001h  -> four int32 1s (update() decrements four counters by 1)
+
+// ===== PlayerObject::hitGroundNoJump  0x14039BED0 =====
+void __fastcall sub_14039BED0(__int64 a1, __int64 a2, char a3)
+{
+  v3 = *(_BYTE *)(a1 + 2497); v4 = *(_BYTE *)(a1 + 2572); v6 = *(_QWORD *)(a1 + 2576);
+  sub_14039BF30(a1, a2: nullptr, a3);
+  *(_QWORD *)(a1 + 2576) = v6; *(_BYTE *)(a1 + 2572) = v4; *(_BYTE *)(a1 + 2497) = v3;
+}
+
+// ===== GameObject::getObjectRect(float, float)  0x1401976C0 =====
+cocos2d::CCRect *__fastcall sub_1401976C0(__int64 a1, cocos2d::CCRect *a2, float a3, float a4)
+{
+  v5 = *(float *)(a1 + 1160);
+  v9 = *(float *)(a1 + 1164);
+  if ( *(_BYTE *)(a1 + 877) != 0 )
+  { v10 = fabs(v9) * *(float *)(a1 + 768); v11 = fabs(v5) * *(float *)(a1 + 764); v12 = &v19; }
+  else
+  { v10 = v9 * *(float *)(a1 + 768); v11 = v5 * *(float *)(a1 + 764); v12 = v20; }
+  v13 = cocos2d::CCSize::CCSize(this: v12, a2: v11, a3: v10);
+  cocos2d::CCSize::CCSize(this: (cocos2d::CCSize *)&v21, a2: v13);
+  v21 = v21 * a3;
+  v22 = v22 * a4;
+  v14 = (const cocos2d::CCPoint *)sub_1401A17D0(a1);                 // getBoxOffset
+  cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)v18, a2: v14);
+  if ( *(_BYTE *)(a1 + 912) != 0 ) { v15 = v21; v21 = v22; v22 = v15; }
+  v16 = (*(__int64 (__fastcall **)(__int64, _BYTE *))(*(_QWORD *)a1 + 1192LL))(a1, a2: v20);  // real position
+  cocos2d::CCPoint::operator+(a1: v16, a2: &v23, a3: v18);
+  cocos2d::CCRect::CCRect(this: a2, a2: v23 - (float)(v21 * 0.5), a3: v24 - (float)(v22 * 0.5), a4: v21, a5: v22);
+  return a2;
+}
+
+// ===== PlayerObject::flipGravity  0x14039A1D0 =====
+void __fastcall sub_14039A1D0(__int64 a1, char a2, char a3)
+{
+  if ( *(_BYTE *)(a1 + 2495) != a2 )
+  {
+    sub_1403A0680(a1);
+    *(_BYTE *)(a1 + 2495) = a2;
+    v6 = *(_QWORD *)(a1 + 3104);
+    if ( v6 != 0 ) { v7 = 10; if ( a2 == 0 ) v7 = 11; sub_140231FF0(a1: v6, a2: v7, a3: 0, a4: *(unsigned int *)(a1 + 924)); }
+    *(_QWORD *)(a1 + 2048) = *(_QWORD *)(a1 + 2720);
+    *(_QWORD *)(a1 + 2400) = 0;
+    *(_QWORD *)(a1 + 2392) = 0;
+    *(_BYTE *)(a1 + 2601) = 0;
+    if ( *(_BYTE *)(a1 + 2481) != 0 || *(_BYTE *)(a1 + 2480) != 0 )
+      *(_BYTE *)(a1 + 1676) = *(_BYTE *)(a1 + 1676) == 0;
+    cocos2d::CCDictionary::removeAllObjects(this: *(cocos2d::CCDictionary **)(a1 + 1456));
+    cocos2d::CCDictionary::removeAllObjects(this: *(cocos2d::CCDictionary **)(a1 + 1464));
+    cocos2d::CCDictionary::removeAllObjects(this: *(cocos2d::CCDictionary **)(a1 + 1472));
+    cocos2d::CCDictionary::removeAllObjects(this: *(cocos2d::CCDictionary **)(a1 + 1480));
+    *(_QWORD *)(a1 + 1504) = -1;
+    *(_QWORD *)(a1 + 1488) = -1;
+    *(_QWORD *)(a1 + 1496) = -1;
+    if ( *(_BYTE *)(a1 + 2017) == 0 )
+    {
+      *(double *)(a1 + 2464) = *(double *)(a1 + 2464) * 0.5;
+      if ( a3 == 0 ) { /* portal circle colour */ sub_140397760(a1, a2: &v10); }
+    }
+    sub_1403A0220(a1);          // updatePlayerScale
+    sub_140398860(a1);          // updatePlayerArt
+    if ( *(_BYTE *)(a1 + 2491) == 0 )
+    {
+      v9 = PlayLayer;
+      if ( v9 != 0 && *(_BYTE *)(v9 + 12849) == 0 && *(_BYTE *)(a1 + 2492) == 0 && *(_BYTE *)(a1 + 2017) == 0 )
+      { *(_BYTE *)(a1 + 2019) = 1; sub_1403A0090(a1); }
+    }
+    cocos2d::CCPoint::operator=(this: (cocos2d::CCPoint *)(a1 + 2604), a2: (const cocos2d::CCPoint *)(a1 + 2560));
+    *(_BYTE *)(a1 + 2497) = 0;
+    if ( *(_BYTE *)(a1 + 2491) != 0 ) { *(_WORD *)(a1 + 1832) = 0; *(_BYTE *)(a1 + 1640) = 0; *(_DWORD *)(a1 + 1824) = 0; sub_14038D480(a1); }
+    else if ( *(_BYTE *)(a1 + 2500) != 0 ) sub_14039ADD0(a1);
+  }
+}

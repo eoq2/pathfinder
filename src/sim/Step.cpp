@@ -1,0 +1,55 @@
+// Step.cpp - one physics step, in the order of GJBaseGameLayer::update (0x140237850, lines 328-786).
+// Only what the simulator has so far: triggers, camera and effects are not stepped yet.
+#include "World.hpp"
+
+namespace pf {
+
+static void applyInput(SimPlayer& p, Input in) {
+    if (in == Input::Press) p.pushButton(Button::Jump);
+    else if (in == Input::Release) p.releaseButton(Button::Jump);
+}
+
+static void resetStepLogs(SimPlayer& p) {
+    // lines 403-410
+    p.collisionLogTop.clear(); p.collisionLogBottom.clear();
+    p.collisionLogLeft.clear(); p.collisionLogRight.clear();
+    p.prevCollisionA = p.lastCollisionBottom;
+    p.prevCollisionB = p.lastCollisionTop;
+    p.lastCollisionBottom = p.lastCollisionTop = -1;
+    p.lastCollisionLeft = p.lastCollisionRight = -1;
+}
+
+void World::step(Input p1Input, Input p2Input) {
+    const double dtSec = 1.0 / (double)tps;          // v27 (min(timeWarp,1) = 1 for now)
+    const float dt60 = (float)(dtSec * 60.0);         // v26: 0.25 at 240 TPS
+
+    levelTime = dtSec + levelTime;                    // line 337
+    p1.totalTime = levelTime;                         // lines 354-355
+    p2.totalTime = levelTime;
+    stepCounter += 2;                                 // processCommands: +992 += 2 (full step)
+
+    // processCommands -> processQueuedButtons: inputs for this step  (line 398)
+    applyInput(p1, p1Input);
+    if (isDual) applyInput(p2, p2Input);
+
+    p1.resetTouchedRings(false);                      // line 399
+    if (isDual) p2.resetTouchedRings(false);
+    resetStepLogs(p1);
+    resetStepLogs(p2);
+
+    // TODO triggers: updateTimers, prepareMoveActions, processMoveActionsStep, postMoveActions,
+    // updateCollisionBlocks (lines 463-469). Until then objects never move:
+    for (SimObject& o : objects) { o.lastX = o.x; o.lastY = o.y; }
+
+    const bool ignoreDamage = flag12444;              // || +2182  TODO
+    p1.update(dt60);                                  // line 478
+    if (!p1.isLocked) checkCollisions(p1, dt60, ignoreDamage);
+    if (isDual) {
+        p2.update(dt60);
+        if (!p2.isLocked) checkCollisions(p2, dt60, ignoreDamage);
+    }
+    // checkSpawnObjects, updateRotation (visual for now)
+    prevMaxPortalY = getMaxPortalY();                 // line 594-595 (+1892)
+}
+
+} // namespace pf

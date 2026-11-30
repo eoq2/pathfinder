@@ -1,0 +1,318 @@
+// ObjPhysics.cpp - port of GJBaseGameLayer::collisionCheckObjects (GD 2.2081 Windows, 0x140214960).
+// Pseudocode: docs/re/pseudo/GJBaseGameLayer_collisionCheckObjects.txt.
+//
+// For every object in the sections around the player:
+//   solids (0, 21) and hazards (2, 47) are only collected; checkCollisions handles them after.
+//   Everything else that overlaps the player is handled right here (portals, pads, orbs, ...).
+// Functions marked TODO are named after the GD function they wait for.
+#include "World.hpp"
+#include <cmath>
+
+namespace pf {
+
+void World::collisionCheckObjects(SimPlayer& p, std::vector<SimObject*>& objects) {
+    const Rect pr = p.rect();
+
+    for (SimObject* o : objects) {
+        if (o->type == ObjType::Decoration || o->disabled || o->removed) continue;
+
+        switch (o->type) {
+        case ObjType::Solid:
+        case ObjType::Breakable:
+            solids.push_back(o);
+            continue;
+        case ObjType::Hazard:
+        case ObjType::AnimatedHazard:
+            hazards.push_back(o);
+            continue;
+        case ObjType::CollisionObject:
+            continue;
+        default:
+            break;
+        }
+
+        if (o->activatedMask & (1u << p.playerIndex)) continue;  // vtable +1376 hasBeenActivatedByPlayer
+
+        // Overlap test: rectangle, or circle when the object has a radius.
+        const Rect r = o->rect();                    // slopes use vtable +1160 here  TODO
+        if (o->radius <= 0.f) {
+            if (r.minX() > pr.maxX() || pr.minX() > r.maxX() || r.minY() > pr.maxY() || pr.minY() > r.maxY())
+                continue;
+        } else if (!playerCircleCollision(p, *o)) {
+            continue;
+        }
+        if (o->hasOrientedBox /* && (!flag3504_463 || radius <= 0) */) {
+            // TODO: separating-axis test both ways (sub_14006E130 on both oriented boxes).
+        }
+        // Player filter (+828 vs object +1256/+1792).
+        if (!(activePlayerFilter == 0 || o->playerFilter1256 != 1 || o->playerFilterId == 0 ||
+              o->playerFilterId == activePlayerFilter))
+            continue;
+
+        auto markPortal = [&] { p.lastPortalX = o->x; p.lastPortalY = o->y; p.lastActivatedPortal = o->uniqueId; };
+        auto finishPortal = [&] { o->activatedMask |= (1u << p.playerIndex); o->activatedByPlayer = true; }; // vtable +1368
+
+        switch (o->type) {
+        case ObjType::InverseGravityPortal:
+        case ObjType::NormalGravityPortal:
+        case ObjType::GravityTogglePortal: {
+            if (!canBeActivatedByPlayer(p, *o)) break;
+            bool flip = o->type == ObjType::InverseGravityPortal ? true
+                      : o->type == ObjType::NormalGravityPortal ? false
+                      : !p.isUpsideDown;
+            markPortal();
+            flipGravity(p, flip, o->noEffects || o->flag1302);      // GJBaseGameLayer::flipGravity 0x140212B00
+            finishPortal();
+            p.event(o->type == ObjType::InverseGravityPortal ? 50 : o->type == ObjType::NormalGravityPortal ? 51 : 52);
+            break;
+        }
+        case ObjType::ShipPortal: case ObjType::UfoPortal: case ObjType::BallPortal:
+        case ObjType::WavePortal: case ObjType::RobotPortal: case ObjType::SpiderPortal:
+        case ObjType::SwingPortal: case ObjType::CubePortal: {
+            if ((o->type == ObjType::WavePortal || o->type == ObjType::SwingPortal) && isPlatformerLevel) break;
+            if (!canBeActivatedByPlayer(p, *o)) break;
+            playerWillSwitchMode(p, *o);
+            markPortal();
+            switchToMode(p, *o);                                     // toggleXMode(true, ...) + bounds  TODO
+            finishPortal();
+            break;
+        }
+        case ObjType::YellowJumpPad: case ObjType::PinkJumpPad:
+        case ObjType::RedJumpPad: case ObjType::SpiderPad:
+            bumpPlayer(p, *o);                                       // Rings.cpp
+            break;
+        case ObjType::GravityPad:
+            // Lines 363-389: flips gravity + propellPlayer if facing the right way.  TODO
+            break;
+        case ObjType::YellowJumpRing: case ObjType::PinkJumpRing: case ObjType::GravityRing:
+        case ObjType::GreenRing: case ObjType::DropRing: case ObjType::RedJumpRing:
+        case ObjType::CustomRing: case ObjType::DashRing: case ObjType::GravityDashRing:
+        case ObjType::SpiderOrb: case ObjType::TeleportOrb:
+            playerTouchedRing(p, *o);                                // Rings.cpp
+            break;
+        case ObjType::InverseMirrorPortal: case ObjType::NormalMirrorPortal:
+            // mirror is visual only for physics; skipped (toggleFlipped 0x1402467D0).
+            if (canBeActivatedByPlayer(p, *o)) { markPortal(); finishPortal(); }
+            break;
+        case ObjType::RegularSizePortal: case ObjType::MiniSizePortal:
+            if (!canBeActivatedByPlayer(p, *o)) break;
+            markPortal();
+            togglePlayerScale(p, o->type == ObjType::MiniSizePortal, o->noEffects); // 0x1403A0700 TODO
+            finishPortal();
+            break;
+        case ObjType::Modifier: case ObjType::EnterEffectObject:
+            playerTouchedTrigger(p, *o);                             // speed portals etc. 0x140217F50 TODO
+            break;
+        case ObjType::DualPortal: case ObjType::SoloPortal:
+            if (!canBeActivatedByPlayer(p, *o)) break;
+            markPortal();
+            toggleDualMode(*o, o->type == ObjType::DualPortal, p);   // 0x1402168D0 TODO
+            break;
+        case ObjType::Slope:
+            collidedWithSlope(p, *o);                                // 0x14038F810 TODO
+            break;
+        case ObjType::TeleportPortal:
+            if (!canBeActivatedByPlayer(p, *o)) break;
+            p.event(59);
+            teleportPlayer(*o, p);                                   // 0x14020FDB0 TODO
+            break;
+        case ObjType::Special:
+            // Lines 783-852: special blocks set a per-step state counter to 2
+            // (update() counts it down, so it lasts while touching + one step).
+            switch (o->objectId) {
+            case 1859: p.stateHitHead = 2; break;
+            case 2866: p.stateFlipGravity = 2; break;
+            case 1755: p.stateDartSlide = 2; break;
+            case 1813: p.stateNoAutoJump = 2; break;
+            case 1829: if (p.isDashing) { p.stopDashing(); p.jumpBuffered = false; } break;
+            case 2069: case 3645: {                                  // force blocks
+                p.stateForce = 2;
+                if (o->forceBlockId > 0) {
+                    if (p.forceBlocksUsed.count(o->forceBlockId)) break;
+                    p.forceBlocksUsed.insert(o->forceBlockId);
+                }
+                float fx = 0.f, fy = 0.f;
+                calculateForceToTarget(*o, p, fx, fy);               // 0x1404C1EC0 TODO
+                p.forceX = p.forceX + fx;
+                p.forceY = p.forceY + fy;
+                const float len2 = (float)(p.forceX * p.forceX) + (float)(p.forceY * p.forceY);
+                const float len = std::sqrt(len2);
+                if (len > 9999.0f) { /* CCPoint::operator* scale back: factor unknown  TODO */ }
+                break;
+            }
+            default: break;
+            }
+            break;
+        case ObjType::SecretCoin: case ObjType::Collectible: case ObjType::UserCoin:
+            // pickups: no physics, but collectibles can change item counters (pickupItem). TODO
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+// ============================================================================
+// GJBaseGameLayer::canBeActivatedByPlayer  0x1402178C0
+// Objects that can fire more than once (vtable +1576) only fire on a new contact: the map
+// (object, player) -> step remembers the contact. Otherwise: once per player.
+// ============================================================================
+bool World::canBeActivatedByPlayer(SimPlayer& p, SimObject& o) {
+    const std::pair<int,int> key{o.uniqueId, p.uniqueId};
+    if (o.multiActivate) {
+        auto it = activationContact.find(key);
+        if (it != activationContact.end()) { it->second = stepCounter; return false; }
+    }
+    activationContact[key] = stepCounter;
+    return !(o.activatedMask & (1u << p.playerIndex));
+}
+
+// GJBaseGameLayer::flipGravity  0x140212B00: in dual mode with both players in the same
+// mode, the other player gets the opposite gravity.
+void World::flipGravity(SimPlayer& p, bool flip, bool noEffects) {
+    if (p.isUpsideDown == flip) return;
+    p.flipGravity(flip, noEffects);
+    if (!flag2144 && isDual && !levelSetting340) {
+        SimPlayer& a = p1; SimPlayer& b = p2;
+        if (a.isShip == b.isShip && a.isBall == b.isBall && a.isBird == b.isBird &&
+            a.isSpider == b.isSpider && a.isRobot == b.isRobot && a.isSwing == b.isSwing) {
+            SimPlayer& other = (p.uniqueId == p1.uniqueId) ? p2 : p1;
+            other.flipGravity(!flip, noEffects);
+        }
+    }
+}
+
+// GJBaseGameLayer::playerWillSwitchMode  0x140212EF0
+void World::playerWillSwitchMode(SimPlayer& p, SimObject& o) {
+    currentModePortal = &o;
+    if (o.playerFilter1256 == 1) {
+        noPortalBounds = o.freeMode;                 // portal +1764 ("free mode")
+        // +786 / +720 / +716: camera settings from the portal (visual)
+    }
+    updateDualGround(p, (int)o.type, false);         // sets the corridor bounds
+    p.event(0 /* objectTypeToGameEvent(type) 0x140232560  TODO */);
+    if (isDual && !levelSetting340) {
+        SimPlayer& other = (p.uniqueId == p1.uniqueId) ? p2 : p1;
+        bool same = false;
+        switch (o.type) {
+        case ObjType::ShipPortal:   same = other.isShip; break;
+        case ObjType::CubePortal:   same = !other.isShip && !other.isBird && !other.isDart && !other.isSwing &&
+                                           !other.isBall && !other.isRobot && !other.isSpider; break;
+        case ObjType::BallPortal:   same = other.isBall; break;
+        case ObjType::UfoPortal:    same = other.isBird; break;
+        case ObjType::RobotPortal:  same = other.isRobot; break;
+        case ObjType::SpiderPortal: same = other.isSpider; break;
+        case ObjType::SwingPortal:  same = other.isSwing; break;
+        default: break;
+        }
+        if (!flag2144 && same) p.flipGravity(!other.isUpsideDown, true);
+    }
+}
+
+// The per-type portal code of collisionCheckObjects (lines 307-356, 429-462, 490-521, 583-648, 749-782, 853-887).
+void World::switchToMode(SimPlayer& p, SimObject& o) {
+    const bool ne = o.noEffects;
+    switch (o.type) {
+    case ObjType::ShipPortal:
+        p.switchedToMode(5);
+        p.toggleFlyMode(true, ne);
+        break;
+    case ObjType::UfoPortal:    p.switchedToMode(19); p.toggleBirdMode(true, ne);  break;
+    case ObjType::WavePortal:   p.switchedToMode(26); p.toggleDartMode(true, ne);  break;
+    case ObjType::SwingPortal:  p.switchedToMode(41); p.toggleSwingMode(true, ne); break;
+    case ObjType::BallPortal:
+        p.toggleFlyMode(false, false); p.toggleBirdMode(false, false); p.toggleDartMode(false, false);
+        p.toggleRobotMode(false, false); p.toggleSpiderMode(false, false); p.toggleSwingMode(false, false);
+        p.toggleRollMode(true, ne);
+        break;
+    case ObjType::RobotPortal:
+        p.toggleFlyMode(false, false); p.toggleBirdMode(false, false); p.toggleRollMode(false, false);
+        p.toggleDartMode(false, false); p.toggleSpiderMode(false, false); p.toggleSwingMode(false, false);
+        p.toggleRobotMode(true, ne);
+        break;
+    case ObjType::SpiderPortal:
+        p.toggleFlyMode(false, false); p.toggleBirdMode(false, false); p.toggleRollMode(false, false);
+        p.toggleDartMode(false, false); p.toggleRobotMode(false, false); p.toggleSwingMode(false, false);
+        p.toggleSpiderMode(true, ne);
+        break;
+    case ObjType::CubePortal:
+        p.toggleFlyMode(false, false); p.toggleBirdMode(false, false); p.toggleRollMode(false, false);
+        p.toggleDartMode(false, false); p.toggleRobotMode(false, false); p.toggleSpiderMode(false, false);
+        p.toggleSwingMode(false, false);
+        break;
+    default: break;
+    }
+    // vtable +1120 (true) after ship/ufo/wave/swing: TODO identify (camera/ground?)
+}
+
+void World::destroyObject(SimObject& o) { o.removed = true; }
+
+// ============================================================================
+// The corridor: updateDualGround 0x140213180, getGroundHeightForMode 0x140211D50,
+// animateInDualGroundNew 0x140213370, getMinPortalY 0x140213690, getMaxPortalY 0x140213770.
+// ============================================================================
+float World::getGroundHeightForMode(int type) {
+    for (int guard = 0; guard < 2; ++guard) {
+        switch (type) {
+        case 5: case 19: case 26: case 41: return 300.0f;
+        case 16: return 240.0f;
+        case 23: case 24:
+            if (currentGroundMode == 23 || currentGroundMode == 24) return 270.0f;
+            type = currentGroundMode;
+            continue;
+        default: return 270.0f;
+        }
+    }
+    return 270.0f;
+}
+
+void World::updateDualGround(SimPlayer& p, int mode, bool instant) {
+    if (!(mode == 23 || mode == 24)) currentGroundMode = mode;
+    float h = getGroundHeightForMode(mode);
+    if (isDual) {
+        SimPlayer& other = (p.uniqueId == p1.uniqueId) ? p2 : p1;
+        const int m2 = (other.isShip || other.isBird || other.isDart || other.isSwing) ? 5 : (other.isBall ? 16 : 6);
+        h = std::fmax(getGroundHeightForMode(m2), h);     // second operand lost in the pseudocode; assumed h
+    }
+    if (!noPortalBounds && (h != 270.0f || mode == 33 || isDual)) {
+        animateInDualGroundNew(currentModePortal, h, instant);   // args lost; portal and height assumed
+        return;
+    }
+    corridorActive = false;
+    // camera tween: visual
+}
+
+void World::animateInDualGroundNew(SimObject* portal, float height, bool /*instant*/) {
+    SimObject* src = portal;
+    if (isDual) src = dualPortal ? dualPortal : (defaultPortal ? defaultPortal : portal);
+    if (!src) src = defaultPortal;
+    const float py = src ? src->y : 0.0f;                      // vtable +1648 position  TODO confirm
+    float bottom = py - (float)(height * 0.5f);
+    if (!noGridSnap) bottom = std::floor(bottom / 30.0f) * 30.0f;
+    groundCenterY = std::fmax(90.0f, bottom) + (float)(height * 0.5f);
+    groundHeight = height;
+    groundPortalY = py;
+    corridorActive = true;
+}
+
+float World::getMinPortalY() {
+    if (flag572 == 0.0f || flag672)
+        return std::fmax(90.0f, (float)(groundCenterY - (float)((float)(groundHeight * 0.5f) / cameraZoom)) + cameraOffsetY436);
+    return 90.0f;                                             // ground-object branch  TODO
+}
+
+float World::getMaxPortalY() {
+    if (flag572 != 0.0f && !flag672) return 390.0f;           // ground-object branch  TODO
+    return getMinPortalY() + (float)(groundHeight / cameraZoom);
+}
+
+// ---- stubs, named after the GD function each waits for ---------------------
+void World::togglePlayerScale(SimPlayer&, bool, bool) {}               // 0x1403A0700
+void World::playerTouchedTrigger(SimPlayer&, SimObject&) {}            // 0x140217F50
+void World::toggleDualMode(SimObject&, bool, SimPlayer&) {}            // 0x1402168D0
+void World::collidedWithSlope(SimPlayer&, SimObject&) {}               // 0x14038F810
+void World::teleportPlayer(SimObject&, SimPlayer&) {}                  // 0x14020FDB0
+void World::calculateForceToTarget(SimObject&, SimPlayer&, float& fx, float& fy) { fx = fy = 0.f; } // 0x1404C1EC0
+bool World::playerCircleCollision(SimPlayer&, SimObject&) { return false; } // 0x140211DF0
+
+} // namespace pf

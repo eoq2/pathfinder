@@ -1,0 +1,79 @@
+// Batch 2 (GD 2.2081 Windows), pasted in chat.
+
+// ===== PlayerObject::setYVelocity  0x140388D10 =====
+void __fastcall sub_140388D10(__int64 self, double velocity, int type)
+{
+  double v3 = (double)(int)velocity;
+  if ( velocity == v3 ) *(double *)(self + 2464) = velocity;
+  else *(double *)(self + 2464) = round(X: (velocity - v3) * 1000.0) / 1000.0 + v3;
+}
+
+// ===== PlayerObject::playerIsFallingBugged  0x14039A430 =====
+bool __fastcall sub_14039A430(__int64 a1)
+{
+  if ( *(_BYTE *)(a1 + 2499) != 0 || *(_BYTE *)(a1 + 2928) != 0
+    || *(_BYTE *)(a1 + 2500) != 0 || *(_BYTE *)(a1 + 1377) != 0 )
+  {
+    v5 = *(double *)(a1 + 2464);
+    v6 = *(double *)(a1 + 1992) + *(double *)(a1 + 1992);          // float v6
+    if ( *(_BYTE *)(a1 + 2495) != 0 ) return v5 > (float)-v6;
+    else return v6 > v5;
+  }
+  else
+  {
+    v1 = *(double *)(a1 + 1992);
+    v2 = v1;                                                       // float v2
+    if ( *(_BYTE *)(a1 + 2713) != 0 ) v2 = -v1;
+    v3 = *(double *)(a1 + 2464);
+    if ( *(_BYTE *)(a1 + 2495) != 0 ) return v3 > v1 + v1;
+    else return (float)(v2 + v2) > v3;
+  }
+}
+
+// ===== PlayerObject::updateCollide  0x140393FF0 =====
+void __fastcall sub_140393FF0(__int64 a1, int a2, __int64 a3)
+{
+  v6 = *(float *)((*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a1 + 1168LL))(a1) + 12) * 0.5;
+  (*(void (__fastcall **)(__int64))(*(_QWORD *)a1 + 1168LL))(a1);
+  if ( a2 != 0 )
+  {
+    if ( a2 != 1 )
+    {
+      if ( a2 != 2 ) { if ( a2 == 3 ) { getPosition(); sub_1403942A0(a1, a2: v9, a3); } }  // updateCollideRight
+      else { getPosition(); sub_140394200(a1, a2: v10, a3); }                              // updateCollideLeft
+      return;
+    }
+    v11 = -1; if ( *(_BYTE *)(a1 + 2495) == 0 ) v11 = 1;
+    v12 = getPosition().y - (float)((float)v11 * v6);
+    v13 = a3 != 0 ? *(_DWORD *)(a3 + 924) : 0;
+    v14 = *(double *)(a1 + 2400); v15 = v12;
+    if ( v14 != 0.0 ) v15 = *(_BYTE *)(a1 + 2495) != 0 ? fmin(v14, v15) : fmax(v14, v15);
+    *(double *)(a1 + 2400) = v15;
+    if ( v13 != 0 && v13 != *(_DWORD *)(a1 + 1488) )
+    { v17 = *(cocos2d::CCDictionary **)(a1 + 1464); *(_DWORD *)(a1 + 1488) = v13; goto LABEL_33; }
+  }
+  else
+  {
+    v18 = -1; if ( *(_BYTE *)(a1 + 2495) == 0 ) v18 = 1;
+    v19 = (float)((float)v18 * v6) + getPosition().y;
+    v13 = a3 != 0 ? *(_DWORD *)(a3 + 924) : 0;
+    v20 = *(double *)(a1 + 2392); v21 = v19;
+    if ( v20 != 0.0 ) v21 = *(_BYTE *)(a1 + 2495) != 0 ? fmax(v20, v21) : fmin(v20, v21);
+    *(double *)(a1 + 2392) = v21;
+    if ( v13 != 0 && v13 != *(_DWORD *)(a1 + 1492) )
+    {
+      v17 = *(cocos2d::CCDictionary **)(a1 + 1456); *(_DWORD *)(a1 + 1492) = v13;
+LABEL_33:
+      if ( v17 != nullptr ) cocos2d::CCDictionary::setObject(this: v17, a2: *(cocos2d::CCObject **)(a1 + 1448), a3: v13);
+    }
+  }
+}
+
+// ===== GameObject::getObjectRect  0x1401976A0 =====
+__int64 __fastcall sub_1401976A0(__int64 a1)
+{
+  return (*(__int64 (**)(void))(*(_QWORD *)a1 + 1176LL))();   // getObjectRect(float, float): float args lost
+}
+
+// ===== 0x140623F50 =====  only the xref lines were sent, value still needed
+// ===== updateJump asm =====  only the function prologue was sent, lines 220-225 still needed

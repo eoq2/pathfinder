@@ -1,0 +1,41 @@
+// Batch 6 (pasted in chat): the ship/ufo/ball/wave corridor.
+
+// ===== GJBaseGameLayer::getGroundHeightForMode  0x140211D50 =====
+// type-5 in {0 ship(5), 14 ufo(19), 21 wave(26), 36 swing(41)} -> 300
+// type 16 (ball) -> 240
+// type 23/24 (dual/solo portal) -> height of the current mode (+1344), 270 if that is 23/24 too
+// everything else -> 270
+float __fastcall sub_140211D50(__int64 a1, int a2) { /* switch as above */ }
+
+// ===== GJBaseGameLayer::animateInDualGroundNew  0x140213370 =====
+_BYTE *__fastcall sub_140213370(__int64 a1, _QWORD *a2 /*portal*/, float a3 /*height*/, char a4 /*instant*/)
+{
+  v6 = 0.0;
+  if ( dual ) { portal = *(a1+1032) ?: *(a1+12680) }        // dual portal, else a default object
+  if ( a2 == nullptr ) portal = *(a1+12680) (may be null -> v6 stays 0)
+  v6 = portal->vtable+1648(...).y;                            // portal position y
+  v12 = v6 - (float)(a3 * 0.5);
+  if ( *(_BYTE *)(a1 + 786) == 0 ) v12 = floorf(X: v12 / 30.0) * 30.0;   // snap to the grid
+  *(float *)(a1 + 776) = fmaxf(90.0, v12) + (float)(a3 * 0.5);          // corridor centre
+  ... camera tween (visual) ...
+  *(float *)(a1 + 748) = a3;          // corridor height
+  *(float *)(a1 + 744) = v6;          // portal y
+  *(_BYTE *)(a1 + 784) = 1;           // corridor active
+}
+
+// ===== GJBaseGameLayer::getMaxPortalY  0x140213770 =====
+float __fastcall sub_140213770(__int64 a1)
+{
+  if ( *(float *)(a1 + 572) != 0.0 && *(_BYTE *)(a1 + 672) == 0 )
+    return (float)((float)(ceilingObject(+4120)->getPosition().y + 1.0) / zoom(+424)) + *(float *)(a1 + 1296);
+  return getMinPortalY() + (float)(*(float *)(a1 + 748) / zoom(+424));
+}
+
+// ===== GJBaseGameLayer::getMinPortalY  0x140213690 =====
+float __fastcall sub_140213690(__int64 a1)
+{
+  if ( *(float *)(a1 + 572) == 0.0 || *(_BYTE *)(a1 + 672) != 0 )
+    return fmaxf(90.0, (float)(*(float *)(a1 + 776) - (float)((float)(*(float *)(a1 + 748) * 0.5) / zoom)) + *(float *)(a1 + 436));
+  v = (float)((float)(floorObject(+4112)->getPosition().y - 1.0) / zoom) + *(float *)(a1 + 1296);
+  return v >= 90.0 ? v : 90.0;
+}

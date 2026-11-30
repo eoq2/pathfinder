@@ -1,0 +1,1042 @@
+void __fastcall sub_140237850(__int64 self, float dt)
+{
+  double v4; // xmm12_8
+  double v5; // xmm10_8
+  double v6; // xmm9_8
+  double v7; // xmm7_8
+  double v8; // xmm10_8
+  __int64 v9; // rdx
+  __int64 v10; // rdx
+  float v11; // xmm0_4
+  int v12; // r11d
+  double v13; // xmm10_8
+  double v14; // xmm5_8
+  double v15; // xmm7_8
+  __int64 v16; // rax
+  __m128i *LowPart; // rdx
+  unsigned __int64 v18; // r8
+  int *v19; // rcx
+  __int64 j; // r10
+  __int64 i; // rax
+  char v22; // r13
+  int v23; // r15d
+  float v24; // xmm1_4
+  _DWORD *QuadPart; // r12
+  double v26; // xmm11_8
+  double v27; // xmm12_8
+  double v28; // xmm13_8
+  double v29; // xmm0_8
+  double v30; // xmm1_8
+  double v31; // xmm7_8
+  __int64 v32; // rbx
+  __int64 v33; // rdi
+  double v34; // xmm8_8
+  double v35; // xmm6_8
+  bool v36; // zf
+  float v37; // xmm15_4
+  _QWORD *v38; // r14
+  __int64 v39; // r13
+  float v40; // xmm10_4
+  bool v41; // r15
+  int v42; // ecx
+  int v43; // ecx
+  _QWORD *v44; // r14
+  _QWORD *v45; // rbx
+  void *v46; // rcx
+  _QWORD *v47; // rdi
+  _QWORD *v48; // rbx
+  void *v49; // rcx
+  __int64 v50; // rdx
+  unsigned __int8 v51; // bl
+  __int64 v52; // rdx
+  __int64 v53; // rbx
+  __int64 v54; // rbx
+  __int64 **v55; // rdx
+  __int64 *k; // rax
+  _QWORD *v57; // rdi
+  _QWORD *v58; // rbx
+  void *v59; // rcx
+  char v60; // di
+  float *v61; // rbx
+  float v62; // xmm6_4
+  float *v63; // rbx
+  float v64; // xmm0_4
+  float *v65; // rcx
+  float v66; // xmm6_4
+  float *v67; // rcx
+  float v68; // xmm6_4
+  __int64 v69; // rdx
+  __int64 v70; // rdx
+  char v71; // bl
+  float v72; // xmm6_4
+  __int64 v73; // rdx
+  __int64 v74; // r8
+  float v75; // xmm0_4
+  int v76; // ecx
+  __int64 v77; // rdx
+  float v78; // xmm2_4
+  __int64 v79; // r8
+  float v80; // xmm0_4
+  int v81; // ecx
+  const cocos2d::CCPoint *v82; // rax
+  const cocos2d::CCPoint *v83; // rax
+  const cocos2d::CCPoint *v84; // rax
+  const cocos2d::CCPoint *v85; // rax
+  int v86; // eax
+  __int64 **v87; // r14
+  __int64 *m; // rbx
+  int v89; // eax
+  int v90; // edi
+  int v91; // ecx
+  __int64 v92; // rax
+  __int64 v93; // rax
+  __int64 v94; // rax
+  int v95; // edx
+  __int64 v96; // r8
+  double v97; // xmm0_8
+  void **v98; // rax
+  _QWORD *v99; // rbx
+  __int64 v100; // rdi
+  __int64 v101; // r8
+  void **v102; // rcx
+  _QWORD *v103; // rax
+  void *v104; // rax
+  _QWORD *v105; // rdi
+  _QWORD *v106; // rax
+  _QWORD *v107; // rbx
+  int v108; // xmm0_4
+  __int64 v109; // rbx
+  int v110; // eax
+  float v111; // xmm2_4
+  int v112; // r11d
+  double v113; // xmm1_8
+  _QWORD *v114; // r12
+  _QWORD *n; // rbx
+  __int64 *v116; // r14
+  __int64 *ii; // r15
+  __int64 v118; // rdi
+  __int64 v119; // rax
+  _QWORD *v120; // r12
+  _QWORD *jj; // rbx
+  __int64 *v122; // r14
+  __int64 *kk; // r15
+  __int64 v124; // rdi
+  __int64 v125; // rax
+  char v126; // di
+  _BYTE *v127; // rcx
+  const cocos2d::CCPoint *v128; // rax
+  const cocos2d::CCPoint *v129; // rax
+  const cocos2d::CCPoint *v130; // rax
+  const cocos2d::CCPoint *v131; // rax
+  float v132; // xmm7_4
+  __int64 v133; // rax
+  float v134; // xmm6_4
+  float *v135; // rax
+  float v136; // xmm6_4
+  cocos2d::CCPoint *v137; // rbx
+  __int64 v138; // rax
+  cocos2d::CCPoint *v139; // rbx
+  __int64 v140; // rax
+  float v141; // xmm0_4
+  float v142; // xmm0_4
+  float v143; // xmm1_4
+  unsigned int **v144; // rax
+  unsigned int *v145; // rbx
+  __int64 v146; // rcx
+  __int64 v147; // rcx
+  unsigned int **v148; // rax
+  unsigned int *v149; // r8
+  unsigned int *v150; // r8
+  unsigned int *v151; // rdi
+  float v152; // [rsp+20h] [rbp-E0h]
+  double v153; // [rsp+28h] [rbp-D8h]
+  double v154; // [rsp+30h] [rbp-D0h]
+  int v155; // [rsp+38h] [rbp-C8h] BYREF
+  float v156; // [rsp+3Ch] [rbp-C4h]
+  double v157; // [rsp+40h] [rbp-C0h]
+  double v158; // [rsp+48h] [rbp-B8h]
+  char v159[8]; // [rsp+50h] [rbp-B0h] BYREF
+  char v160[8]; // [rsp+58h] [rbp-A8h] BYREF
+  double v161; // [rsp+60h] [rbp-A0h]
+  double v162; // [rsp+68h] [rbp-98h]
+  char v163[32]; // [rsp+70h] [rbp-90h] BYREF
+  char v164[8]; // [rsp+90h] [rbp-70h] BYREF
+  char v165[8]; // [rsp+98h] [rbp-68h] BYREF
+  char v166[184]; // [rsp+A0h] [rbp-60h] BYREF
+  LARGE_INTEGER PerformanceCount; // [rsp+1A0h] [rbp+A0h] BYREF
+  char v168; // [rsp+1A8h] [rbp+A8h]
+  int v169; // [rsp+1B0h] [rbp+B0h] BYREF
+  int v170; // [rsp+1B8h] [rbp+B8h]
+
+  if ( byte_1406C10A0 == 0 )
+  {
+    QueryPerformanceFrequency(lpFrequency: &Frequency);
+    byte_1406C10A0 = 1;
+  }
+  QueryPerformanceCounter(lpPerformanceCount: &PerformanceCount);
+  v4 = (double)PerformanceCount.QuadPart / (double)Frequency.QuadPart;
+  v162 = v4;
+  if ( *(int *)(self + 12964) <= 0 && *(_BYTE *)(self + 14182) != 0 )
+  {
+    sub_140237600();
+    *(_BYTE *)(self + 14182) = 0;
+  }
+  if ( *(_BYTE *)(self + 12888) != 0 )
+    (*(void (__fastcall **)(__int64))(*(_QWORD *)self + 1272LL))(a1: self);
+  v5 = dt;
+  if ( *(_BYTE *)(self + 12888) != 0 )
+    v5 = sub_1402377B0(self, dt);
+  else
+    *(_QWORD *)(self + 12880) = 0;
+  v6 = v5;
+  v154 = v5;
+  v7 = v5 / *(float *)(self + 816);
+  if ( *(_BYTE *)(self + 12888) != 0 && *(int *)(self + 12964) <= 0 )
+  {
+    if ( v5 > 0.0 )
+    {
+      v8 = v5 * 60.0;
+      *(_BYTE *)(*(_QWORD *)(self + 3488) + 2436LL) = 0;
+      *(_BYTE *)(*(_QWORD *)(self + 3496) + 2436LL) = 0;
+      v9 = *(_QWORD *)(self + 3488);
+      if ( *(_BYTE *)(v9 + 2602) == 0 )
+      {
+        cocos2d::CCPoint::CCPoint(
+          this: (cocos2d::CCPoint *)&PerformanceCount,
+          a2: (const cocos2d::CCPoint *)(v9 + 2704));
+        (*(void (__fastcall **)(_QWORD, LARGE_INTEGER *))(**(_QWORD **)(self + 3488) + 184LL))(
+          a1: *(_QWORD *)(self + 3488),
+          a2: &PerformanceCount);
+      }
+      if ( *(_BYTE *)(self + 1058) != 0 )
+      {
+        v10 = *(_QWORD *)(self + 3496);
+        if ( *(_BYTE *)(v10 + 2602) == 0 )
+        {
+          cocos2d::CCPoint::CCPoint(
+            this: (cocos2d::CCPoint *)&PerformanceCount,
+            a2: (const cocos2d::CCPoint *)(v10 + 2704));
+          (*(void (__fastcall **)(_QWORD, LARGE_INTEGER *))(**(_QWORD **)(self + 3496) + 184LL))(
+            a1: *(_QWORD *)(self + 3496),
+            a2: &PerformanceCount);
+        }
+      }
+      v11 = v8 / fminf(*(float *)(self + 816), 1.0) * 4.0;
+      v12 = (int)fmaxf(1.0, roundf(X: v11));
+      v169 = v12;
+      *(_BYTE *)(self + 12424) = 0;
+      v13 = v8 / (double)v12;
+      v161 = v13;
+      v14 = v6 / (double)v12;
+      v153 = v14;
+      v15 = v7 / (double)v12;
+      v157 = v15;
+      v158 = v14 * 60.0;
+      if ( *(_BYTE *)(self + 12850) == 0 && *(_BYTE *)(self + 12889) != 0 )
+      {
+        v16 = cocos2d::CCDirector::sharedDirector();
+        *(float *)(self + 1244) = 15.0
+                                - (float)(75.0
+                                        - (float)(*(float *)cocos2d::CCDirector::getWinSize(
+                                                              a1: v16,
+                                                              a2: &PerformanceCount)
+                                                * 0.5));
+        v14 = v153;
+        v12 = v169;
+      }
+      *(_BYTE *)(self + 12889) = 0;
+      LowPart = (__m128i *)(self + 14132);
+      v18 = self + 14176;
+      if ( self + 14132 > (unsigned __int64)(self + 14128) || v18 < self + 14084 )
+      {
+        for ( i = 3; i != 0; --i )
+        {
+          *LowPart = _mm_cvttps_epi32(
+                       _mm_add_ps(
+                         _mm_mul_ps(_mm_cvtepi32_ps(LowPart[-3]), (__m128)xmmword_140624070),
+                         _mm_mul_ps(_mm_cvtepi32_ps(*LowPart), (__m128)xmmword_140624090)));
+          ++LowPart;
+        }
+      }
+      else
+      {
+        v18 = 12;
+        v19 = (int *)(self + 14136);
+        for ( j = 3; j != 0; --j )
+        {
+          *(v19 - 1) = (int)(float)((float)((float)*(v19 - 13) * 0.1f) + (float)((float)*(v19 - 1) * 0.9f));
+          *v19 = (int)(float)((float)((float)*(v19 - 12) * 0.1f) + (float)((float)*v19 * 0.9f));
+          v19[1] = (int)(float)((float)((float)*(v19 - 11) * 0.1f) + (float)((float)v19[1] * 0.9f));
+          v19[2] = (int)(float)((float)((float)*(v19 - 10) * 0.1f) + (float)((float)v19[2] * 0.9f));
+          v19 += 4;
+        }
+      }
+      v152 = *(float *)(self + 816);
+      v22 = 0;
+      v168 = 0;
+      v23 = 0;
+      v170 = 0;
+      if ( v12 > 0 )
+      {
+        v24 = v15;
+        v156 = v24;
+        QuadPart = (_DWORD *)PerformanceCount.QuadPart;
+        while ( 1 )
+        {
+          v26 = v13;
+          v27 = v14;
+          v28 = v15;
+          *(_BYTE *)(self + 14232) = 0;
+          if ( *(_BYTE *)(self + 14233) == 0
+            || (v29 = v24,
+                v30 = v24 * 0.5,
+                v31 = *(double *)(self + 14224) + v29,
+                v32 = *(_QWORD *)(self + 13056),
+                v33 = *(_QWORD *)(self + 13064),
+                v32 == v33) )
+          {
+LABEL_39:
+            v36 = *(_BYTE *)(self + 14232) == 0;
+          }
+          else
+          {
+            v34 = *(double *)(self + 14224) + v30;
+            while ( 1 )
+            {
+              v35 = *(double *)(v32 + 16);
+              if ( v35 >= v34 && v31 > v35 && (unsigned __int8)sub_140231E80(a1: self, a2: v32, a3: v18) != 0 )
+                break;
+              if ( v35 < v31 )
+              {
+                v32 += 24;
+                if ( v32 != v33 )
+                  continue;
+              }
+              goto LABEL_39;
+            }
+            *(_BYTE *)(self + 14232) = 1;
+            v26 = v13 * 0.5;
+            v27 = v153 * 0.5;
+            v28 = v157 * 0.5;
+            v36 = *(_BYTE *)(self + 14232) == 0;
+          }
+          LowPart = (__m128i *)v36;
+          PerformanceCount.LowPart = v36;
+          v38 = (_QWORD *)(self + 4280);
+          v39 = self + 424;
+          v40 = v27;
+          do
+          {
+            v41 = (_DWORD)LowPart == 1 && v23 == v169 - 1;
+            *(_QWORD *)(self + 14084) = 0;
+            *(_QWORD *)(self + 14092) = 0;
+            *(_QWORD *)(self + 14100) = 0;
+            *(_QWORD *)(self + 14108) = 0;
+            *(_QWORD *)(self + 14116) = 0;
+            *(_QWORD *)(self + 14124) = 0;
+            *(double *)(self + 968) = v27 + *(double *)(self + 968);
+            *(double *)(self + 984) = v28 + *(double *)(self + 984);
+            if ( *(_BYTE *)(self + 13680) == 0 && *(_BYTE *)(self + 12874) == 0 )
+            {
+              *(double *)(self + 13664) = v28 + *(double *)(self + 13664);
+              v42 = *(_DWORD *)(self + 13672);
+              if ( *(_BYTE *)(self + 14232) != 0 )
+                v43 = v42 + 1;
+              else
+                v43 = v42 + 2;
+              *(_DWORD *)(self + 13672) = v43;
+              (*(void (__fastcall **)(__int64, __m128i *, unsigned __int64))(*(_QWORD *)self + 1048LL))(
+                a1: self,
+                a2: LowPart,
+                a3: v18);
+              LowPart = (__m128i *)PerformanceCount.LowPart;
+            }
+            *(_QWORD *)(*(_QWORD *)(self + 3488) + 2720LL) = *(_QWORD *)(self + 968);
+            *(_QWORD *)(*(_QWORD *)(self + 3496) + 2720LL) = *(_QWORD *)(self + 968);
+            if ( *(_BYTE *)(self + 14232) == 0 || (_DWORD)LowPart == 0 )
+            {
+              v44 = *(_QWORD **)(self + 12304);
+              v45 = (_QWORD *)v44[1];
+              while ( *((_BYTE *)v45 + 25) == 0 )
+              {
+                sub_14024EA90(a1: self + 12304, a2: self + 12304, a3: v45[2]);
+                v46 = v45;
+                v45 = (_QWORD *)*v45;
+                j_j_free(Block: v46);
+              }
+              v44[1] = v44;
+              *v44 = v44;
+              v44[2] = v44;
+              *(_QWORD *)(self + 12312) = 0;
+              v38 = (_QWORD *)(self + 4280);
+              v47 = *(_QWORD **)(self + 4280);
+              v48 = (_QWORD *)v47[1];
+              while ( *((_BYTE *)v48 + 25) == 0 )
+              {
+                sub_140093E00(a1: self + 4280, a2: self + 4280, a3: v48[2]);
+                v49 = v48;
+                v48 = (_QWORD *)*v48;
+                j_j_free(Block: v49);
+              }
+              v47[1] = v47;
+              *v47 = v47;
+              v47[2] = v47;
+              *(_QWORD *)(self + 4288) = 0;
+            }
+            sub_140261DA0(a1: *(_QWORD *)(self + 2384), a2: LowPart, a3: v18);
+            if ( *(float *)(self + 1256) != 0.0 )
+            {
+              v51 = *(_BYTE *)(self + 1260);
+              *(_DWORD *)(self + 1256) = 0;
+              *(_BYTE *)(self + 1260) = 0;
+              sub_1403A0D50(a1: *(_QWORD *)(self + 3488), a2: v50, a3: v51);
+              if ( *(_BYTE *)(self + 1058) != 0 )
+                sub_1403A0D50(a1: *(_QWORD *)(self + 3496), a2: v52, a3: v51);
+            }
+            (*(void (__fastcall **)(__int64))(*(_QWORD *)self + 1272LL))(a1: self);
+            v37 = v28;
+            sub_140239C60(self, dt: v37, isHalfTick: *(_BYTE *)(self + 14232), isLastTick: v41);
+            sub_1403982E0(a1: *(_QWORD *)(self + 3488), a2: 0);
+            if ( *(_BYTE *)(self + 1058) != 0 )
+              sub_1403982E0(a1: *(_QWORD *)(self + 3496), a2: 0);
+            v53 = *(_QWORD *)(self + 3488);
+            cocos2d::CCDictionary::removeAllObjects(this: *(cocos2d::CCDictionary **)(v53 + 1456));
+            cocos2d::CCDictionary::removeAllObjects(this: *(cocos2d::CCDictionary **)(v53 + 1464));
+            cocos2d::CCDictionary::removeAllObjects(this: *(cocos2d::CCDictionary **)(v53 + 1472));
+            cocos2d::CCDictionary::removeAllObjects(this: *(cocos2d::CCDictionary **)(v53 + 1480));
+            *(_DWORD *)(v53 + 1504) = *(_DWORD *)(v53 + 1488);
+            *(_DWORD *)(v53 + 1508) = *(_DWORD *)(v53 + 1492);
+            *(_QWORD *)(v53 + 1488) = -1;
+            *(_QWORD *)(v53 + 1496) = -1;
+            if ( *(_BYTE *)(self + 1058) != 0 )
+            {
+              v54 = *(_QWORD *)(self + 3496);
+              cocos2d::CCDictionary::removeAllObjects(this: *(cocos2d::CCDictionary **)(v54 + 1456));
+              cocos2d::CCDictionary::removeAllObjects(this: *(cocos2d::CCDictionary **)(v54 + 1464));
+              cocos2d::CCDictionary::removeAllObjects(this: *(cocos2d::CCDictionary **)(v54 + 1472));
+              cocos2d::CCDictionary::removeAllObjects(this: *(cocos2d::CCDictionary **)(v54 + 1480));
+              *(_DWORD *)(v54 + 1504) = *(_DWORD *)(v54 + 1488);
+              *(_DWORD *)(v54 + 1508) = *(_DWORD *)(v54 + 1492);
+              *(_QWORD *)(v54 + 1488) = -1;
+              *(_QWORD *)(v54 + 1496) = -1;
+            }
+            v55 = *(__int64 ***)(*(_QWORD *)(self + 2384) + 680LL);
+            for ( k = *v55; k != (__int64 *)v55; k = (__int64 *)*k )
+              *((_BYTE *)k + 20) = 0;
+            v57 = (_QWORD *)*v38;
+            v58 = *(_QWORD **)(*v38 + 8LL);
+            while ( *((_BYTE *)v58 + 25) == 0 )
+            {
+              sub_140093E00(a1: v38, a2: v38, a3: v58[2]);
+              v59 = v58;
+              v58 = (_QWORD *)*v58;
+              j_j_free(Block: v59);
+            }
+            v57[1] = v57;
+            *v57 = v57;
+            v57[2] = v57;
+            v38[1] = 0;
+            v60 = *(_BYTE *)(self + 1058);
+            v61 = *(float **)(self + 3488);
+            v62 = *(float *)((*(__int64 (__fastcall **)(float *))(*(_QWORD *)v61 + 200LL))(a1: v61) + 4) - v61[309];
+            v63 = *(float **)(self + 3488);
+            if ( *(_BYTE *)(self + 12874) == 0 && fabs(v62 - v63[685]) > v26 * 16.0 )
+              v62 = 0.0;
+            v64 = *(float *)(*(__int64 (__fastcall **)(_QWORD))(*(_QWORD *)v63 + 200LL))(a1: *(_QWORD *)(self + 3488))
+                - v63[308];
+            if ( *(_BYTE *)(self + 12874) != 0 )
+              v64 = 0.0;
+            *(float *)(*(_QWORD *)(self + 2384) + 2048LL) = v64;
+            if ( *(_BYTE *)(self + 12874) != 0 )
+              v62 = 0.0;
+            *(float *)(*(_QWORD *)(self + 2384) + 2052LL) = v62;
+            *(float *)(*(_QWORD *)(self + 2384) + 2056LL) = -*(float *)(self + 1244);
+            *(float *)(*(_QWORD *)(self + 2384) + 2060LL) = -*(float *)(self + 1248);
+            v65 = *(float **)(self + 3488);
+            v66 = v65[642];
+            *(float *)(*(_QWORD *)(self + 2384) + 2064LL) = (*(float (__fastcall **)(float *))(*(_QWORD *)v65 + 344LL))(a1: v65)
+                                                          - v66;
+            v67 = *(float **)(self + 3496);
+            v68 = v67[642];
+            *(float *)(*(_QWORD *)(self + 2384) + 2068LL) = (*(float (__fastcall **)(float *))(*(_QWORD *)v67 + 344LL))(a1: v67)
+                                                          - v68;
+            if ( *(_BYTE *)(self + 12874) == 0 )
+              sub_140263340(a1: *(_QWORD *)(self + 2384));
+            sub_14025F3F0(a1: *(_QWORD *)(self + 2384), a2: v69, a3: !v41);
+            sub_14022B5D0(a1: self, a2: v70, a3: v41);
+            sub_140260800(a1: *(_QWORD *)(self + 2384));
+            (*(void (__fastcall **)(__int64))(*(_QWORD *)self + 1040LL))(a1: self);
+            sub_1402187D0(a1: self);
+            if ( *(_BYTE *)(self + 12874) == 0 )
+            {
+              v71 = *(_BYTE *)(self + 12444) != 0 || *(_BYTE *)(self + 2182) != 0;
+              *(_QWORD *)(*(_QWORD *)(self + 3496) + 2512LL) = *(_QWORD *)(*(_QWORD *)(self + 3488) + 2512LL);
+              *(_QWORD *)(*(_QWORD *)(self + 3496) + 2520LL) = *(_QWORD *)(*(_QWORD *)(self + 3488) + 2520LL);
+              sub_1403A3F10(a1: *(_QWORD *)(self + 3488));
+              if ( *(_BYTE *)(self + 1058) != 0 )
+                sub_1403A3F10(a1: *(_QWORD *)(self + 3496));
+              (*(void (__fastcall **)(_QWORD))(**(_QWORD **)(self + 3488) + 32LL))(a1: *(_QWORD *)(self + 3488));
+              v73 = *(_QWORD *)(self + 3488);
+              if ( *(_BYTE *)(self + 2183) == 0 || *(_BYTE *)(v73 + 2602) == 0 )
+              {
+                v72 = v26;
+                if ( (unsigned int)sub_1402137F0(a1: self, a2: v73, a3: v72, a4: v71) == 1
+                  && *(_BYTE *)(self + 12444) != 0
+                  && *(_BYTE *)(self + 2182) == 0 )
+                {
+                  (*(void (__fastcall **)(__int64, _QWORD))(*(_QWORD *)self + 1064LL))(
+                    a1: self,
+                    a2: *(_QWORD *)(self + 3488));
+                }
+              }
+              v74 = *(_QWORD *)(self + 3488);
+              v75 = v40 + *(float *)(v74 + 2776);
+              *(float *)(v74 + 2776) = v75;
+              v76 = *(_DWORD *)(v74 + 2748);
+              if ( v75 >= 0.01f )
+              {
+                *(float *)(v74 + 2776) = v75 - 0.01f;
+                *(_DWORD *)(v74 + 2748) = ++v76;
+              }
+              *(_DWORD *)(*(_QWORD *)(v74 + 2752) + 4LL * (v76 % 200)) = *(_DWORD *)(v74 + 80);
+              if ( v60 != 0 && *(_BYTE *)(self + 1058) != 0 )
+              {
+                (*(void (__fastcall **)(_QWORD))(**(_QWORD **)(self + 3496) + 32LL))(a1: *(_QWORD *)(self + 3496));
+                v77 = *(_QWORD *)(self + 3496);
+                if ( *(_BYTE *)(self + 2183) == 0 || *(_BYTE *)(v77 + 2602) == 0 )
+                {
+                  v78 = v26;
+                  if ( (unsigned int)sub_1402137F0(a1: self, a2: v77, a3: v78, a4: v71) == 1
+                    && *(_BYTE *)(self + 12444) != 0
+                    && *(_BYTE *)(self + 2182) == 0 )
+                  {
+                    (*(void (__fastcall **)(__int64, _QWORD))(*(_QWORD *)self + 1064LL))(
+                      a1: self,
+                      a2: *(_QWORD *)(self + 3496));
+                  }
+                }
+                v79 = *(_QWORD *)(self + 3496);
+                v80 = v40 + *(float *)(v79 + 2776);
+                *(float *)(v79 + 2776) = v80;
+                v81 = *(_DWORD *)(v79 + 2748);
+                if ( v80 >= 0.01f )
+                {
+                  *(float *)(v79 + 2776) = v80 - 0.01f;
+                  *(_DWORD *)(v79 + 2748) = ++v81;
+                }
+                *(_DWORD *)(*(_QWORD *)(v79 + 2752) + 4LL * (v81 % 200)) = *(_DWORD *)(v79 + 80);
+              }
+              *(double *)(self + 976) = v27 / *(float *)(self + 816) + *(double *)(self + 976);
+              sub_14021A8F0(a1: self);
+              *(float *)(*(_QWORD *)(self + 3488) + 2568LL) = (*(float (__fastcall **)(_QWORD))(**(_QWORD **)(self + 3488)
+                                                                                              + 344LL))(a1: *(_QWORD *)(self + 3488));
+              *(float *)(*(_QWORD *)(self + 3496) + 2568LL) = (*(float (__fastcall **)(_QWORD))(**(_QWORD **)(self + 3496)
+                                                                                              + 344LL))(a1: *(_QWORD *)(self + 3496));
+              sub_140391020(a1: *(_QWORD *)(self + 3488));
+              if ( *(_BYTE *)(self + 1058) != 0 )
+                sub_140391020(a1: *(_QWORD *)(self + 3496));
+              v82 = (const cocos2d::CCPoint *)(*(__int64 (__fastcall **)(_QWORD))(**(_QWORD **)(self + 3488) + 200LL))(a1: *(_QWORD *)(self + 3488));
+              v83 = cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)v164, a2: v82);
+              cocos2d::CCPoint::operator=(this: (cocos2d::CCPoint *)(*(_QWORD *)(self + 3488) + 2552LL), a2: v83);
+              if ( *(_BYTE *)(self + 1058) != 0 )
+              {
+                v84 = (const cocos2d::CCPoint *)(*(__int64 (__fastcall **)(_QWORD))(**(_QWORD **)(self + 3496) + 200LL))(a1: *(_QWORD *)(self + 3496));
+                v85 = cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)v165, a2: v84);
+                cocos2d::CCPoint::operator=(this: (cocos2d::CCPoint *)(*(_QWORD *)(self + 3496) + 2552LL), a2: v85);
+              }
+              v86 = *(_DWORD *)(self + 1008);
+              if ( v86 == 0 || (unsigned int)(v86 + 1000) <= *(_DWORD *)(self + 1012) )
+              {
+                *(_DWORD *)(self + 1008) = *(_DWORD *)(self + 1012);
+                ++*(_DWORD *)(self + 1236);
+                v87 = *(__int64 ***)(self + 13552);
+                for ( m = *v87; m != (__int64 *)v87; m = (__int64 *)*m )
+                {
+                  v89 = *((_DWORD *)m + 4);
+                  v155 = v89;
+                  v90 = *((_DWORD *)m + 5);
+                  v91 = 0;
+                  if ( v89 <= 0 )
+                  {
+                    switch ( v89 )
+                    {
+                      case -3:
+                        v91 = *(_DWORD *)(self + 1240);
+                        QuadPart = (_DWORD *)(self + 1292);
+                        break;
+                      case -2:
+                        v94 = *(_QWORD *)(self + 3496);
+                        v91 = *(_DWORD *)(v94 + 1348);
+                        QuadPart = (_DWORD *)(v94 + 1232);
+                        break;
+                      case -1:
+                        v93 = *(_QWORD *)(self + 3488);
+                        v91 = *(_DWORD *)(v93 + 1348);
+                        QuadPart = (_DWORD *)(v93 + 1232);
+                        break;
+                      default:
+                        break;
+                    }
+                  }
+                  else
+                  {
+                    v92 = *(_QWORD *)(*(_QWORD *)sub_14024E530(a1: self + 13480, a2: v163, a3: &v155) + 24LL);
+                    QuadPart = (_DWORD *)(v92 + 1232);
+                    v91 = *(_DWORD *)(v92 + 1348);
+                  }
+                  v95 = 2 * (v91 + *(_DWORD *)(self + 1236) % v90);
+                  v96 = *(_QWORD *)(self + 1208);
+                  *(_DWORD *)(v96 + 4LL * v95) = *QuadPart;
+                  *(_DWORD *)(v96 + 4LL * v95 + 4) = QuadPart[1];
+                }
+                v38 = (_QWORD *)(self + 4280);
+              }
+              v97 = sub_140213770(a1: self);
+              *(_DWORD *)(self + 1892) = LODWORD(v97);
+              (*(void (__fastcall **)(__int64))(*(_QWORD *)self + 1024LL))(a1: self);
+              *(double *)(self + 14224) = v27 + *(double *)(self + 14224);
+            }
+            sub_14025C2E0(a1: *(_QWORD *)(self + 2384));
+            sub_1402398D0(a1: self);
+            v98 = *(void ***)(self + 1360);
+            v99 = *v98;
+            if ( *v98 != v98 )
+            {
+              do
+              {
+                v100 = v99[3];
+                if ( *(_DWORD *)(v100 + 1364) < *(_DWORD *)(self + 992) )
+                  *(_BYTE *)(v100 + 1360) = 0;
+                if ( *(_BYTE *)(v100 + 1360) == 0 )
+                  (*(void (__fastcall **)(__int64))(*(_QWORD *)v100 + 1664LL))(a1: v100);
+                if ( *(_BYTE *)(v100 + 760) != 0 )
+                {
+                  v99 = (_QWORD *)*v99;
+                }
+                else
+                {
+                  (*(void (__fastcall **)(__int64, __int64))(*(_QWORD *)v100 + 1672LL))(a1: v100, a2: self);
+                  v101 = *(_QWORD *)(self + 1376);
+                  v102 = (void **)(v101
+                                 + 16
+                                 * ((0x100000001B3LL
+                                   * (*((unsigned __int8 *)v99 + 19)
+                                    ^ (0x100000001B3LL
+                                     * (*((unsigned __int8 *)v99 + 18)
+                                      ^ (0x100000001B3LL
+                                       * (*((unsigned __int8 *)v99 + 17)
+                                        ^ (0x100000001B3LL * (*((unsigned __int8 *)v99 + 16) ^ 0xCBF29CE484222325uLL))))))))
+                                  & *(_QWORD *)(self + 1400)));
+                  v103 = *v102;
+                  if ( v102[1] == v99 )
+                  {
+                    if ( v103 == v99 )
+                    {
+                      v104 = *(void **)(self + 1360);
+                      *(_QWORD *)(v101
+                                + 16
+                                * ((0x100000001B3LL
+                                  * (*((unsigned __int8 *)v99 + 19)
+                                   ^ (0x100000001B3LL
+                                    * (*((unsigned __int8 *)v99 + 18)
+                                     ^ (0x100000001B3LL
+                                      * (*((unsigned __int8 *)v99 + 17)
+                                       ^ (0x100000001B3LL * (*((unsigned __int8 *)v99 + 16) ^ 0xCBF29CE484222325uLL))))))))
+                                 & *(_QWORD *)(self + 1400))) = v104;
+                    }
+                    else
+                    {
+                      v104 = (void *)v99[1];
+                    }
+                    v102[1] = v104;
+                  }
+                  else if ( v103 == v99 )
+                  {
+                    *(_QWORD *)(v101
+                              + 16
+                              * ((0x100000001B3LL
+                                * (*((unsigned __int8 *)v99 + 19)
+                                 ^ (0x100000001B3LL
+                                  * (*((unsigned __int8 *)v99 + 18)
+                                   ^ (0x100000001B3LL
+                                    * (*((unsigned __int8 *)v99 + 17)
+                                     ^ (0x100000001B3LL * (*((unsigned __int8 *)v99 + 16) ^ 0xCBF29CE484222325uLL))))))))
+                               & *(_QWORD *)(self + 1400))) = *v99;
+                  }
+                  v105 = (_QWORD *)*v99;
+                  --*(_QWORD *)(self + 1368);
+                  *(_QWORD *)v99[1] = v105;
+                  v105[1] = v99[1];
+                  j_j_free(Block: v99);
+                  v99 = v105;
+                }
+              }
+              while ( v99 != *(_QWORD **)(self + 1360) );
+              v39 = self + 424;
+              v38 = (_QWORD *)(self + 4280);
+            }
+            sub_1402054F0(a1: v39);
+            v106 = *(_QWORD **)(v39 + 648);
+            v107 = (_QWORD *)*v106;
+            if ( (_QWORD *)*v106 != v106 )
+            {
+              do
+              {
+                sub_140205310(a1: (char *)v107 + 20);
+                v108 = *((_DWORD *)v107 + 9);
+                switch ( *((_DWORD *)v107 + 4) )
+                {
+                  case 1:
+                    *(_DWORD *)(v39 + 616) = v108;
+                    break;
+                  case 2:
+                    *(_DWORD *)(v39 + 620) = v108;
+                    break;
+                  case 7:
+                    *(_DWORD *)(v39 + 628) = v108;
+                    break;
+                  case 9:
+                    *(_DWORD *)(v39 + 336) = v108;
+                    break;
+                  case 0xA:
+                    *(_DWORD *)(v39 + 56) = v108;
+                    break;
+                  case 0xB:
+                    *(_DWORD *)(v39 + 60) = v108;
+                    break;
+                  case 0xC:
+                    *(_DWORD *)(v39 + 72) = v108;
+                    break;
+                  case 0xD:
+                    *(_DWORD *)(v39 + 76) = v108;
+                    break;
+                  case 0xE:
+                    *(_DWORD *)v39 = v108;
+                    break;
+                  case 0xF:
+                    *(_DWORD *)(v39 + 8) = v108;
+                    break;
+                  case 0x10:
+                    *(_DWORD *)(v39 + 12) = v108;
+                    break;
+                  case 0x11:
+                    *(_DWORD *)(v39 + 380) = v108;
+                    break;
+                  case 0x12:
+                    *(_DWORD *)(v39 + 216) = v108;
+                    break;
+                  case 0x13:
+                    *(_DWORD *)(v39 + 220) = v108;
+                    break;
+                  case 0x14:
+                    *(_DWORD *)(v39 + 276) = v108;
+                    break;
+                  case 0x15:
+                    *(_DWORD *)(v39 + 104) = v108;
+                    break;
+                  case 0x16:
+                    *(_DWORD *)(v39 + 108) = v108;
+                    break;
+                  case 0x19:
+                    *(_DWORD *)(v39 + 636) = v108;
+                    break;
+                  default:
+                    break;
+                }
+                if ( *((_BYTE *)v107 + 48) != 0 )
+                  v107 = *(_QWORD **)sub_14024D170(a1: v39 + 640, a2: v166, a3: v107);
+                else
+                  v107 = (_QWORD *)*v107;
+              }
+              while ( v107 != *(_QWORD **)(v39 + 648) );
+              v38 = (_QWORD *)(self + 4280);
+            }
+            sub_14023BCF0(a1: self);
+            (*(void (__fastcall **)(__int64))(*(_QWORD *)self + 1360LL))(a1: self);
+            if ( *(_BYTE *)(self + 12784) != 0 )
+            {
+              v109 = *(_QWORD *)(self + 3488);
+              if ( *(_BYTE *)(v109 + 2425) != 0 )
+              {
+                sub_1403A32D0(a1: *(_QWORD *)(self + 3488));
+                *(_BYTE *)(v109 + 2425) = 0;
+              }
+              if ( (*(_BYTE *)(v109 + 2489) != 0
+                 || *(_BYTE *)(v109 + 2490) != 0
+                 || *(_BYTE *)(v109 + 2492) != 0
+                 || *(_BYTE *)(v109 + 2500) != 0)
+                && *(_DWORD *)(v109 + 924) == 1 )
+              {
+                v110 = *(_DWORD *)(v109 + 2200) + 1;
+                *(_DWORD *)(v109 + 2200) = v110;
+                if ( v110 >= 20 )
+                {
+                  *(_DWORD *)(v109 + 2200) = 0;
+                  sub_1403A32D0(a1: v109);
+                }
+              }
+              if ( *(_BYTE *)(v109 + 2025) != 0 && sub_14003CF30() - *(double *)(v109 + 2032) > 0.10000000149011612 )
+                *(_BYTE *)(v109 + 2025) = 0;
+            }
+            (*(void (__fastcall **)(__int64))(*(_QWORD *)self + 1400LL))(a1: self);
+            LowPart = (__m128i *)(PerformanceCount.LowPart + 1);
+            PerformanceCount.LowPart = (unsigned int)LowPart;
+            v23 = v170;
+          }
+          while ( (int)LowPart < 2 );
+          if ( *(float *)(self + 820) > 0.0 )
+          {
+            (*(void (__fastcall **)(__int64))(*(_QWORD *)self + 1264LL))(a1: self);
+            (*(void (__fastcall **)(__int64))(*(_QWORD *)self + 1272LL))(a1: self);
+          }
+          v111 = *(float *)(self + 816);
+          if ( v111 == v152 )
+            break;
+          v112 = v169;
+          v14 = v153;
+          v6 = v154;
+          if ( v169 - v23 - 1 <= 0 )
+            goto LABEL_185;
+          v113 = (float)((double)(v169 - v23 - 1) * v153);
+          v6 = v154 - v113;
+          v154 = v154 - v113;
+          *(double *)(self + 12880) = v113 + *(double *)(self + 12880);
+          v23 = v112;
+          v22 = 1;
+          v168 = 1;
+LABEL_186:
+          v152 = v111;
+          v170 = ++v23;
+          v13 = v161;
+          v15 = v157;
+          v24 = v156;
+          if ( v23 >= v112 )
+          {
+            v4 = v162;
+            goto LABEL_188;
+          }
+        }
+        v14 = v153;
+        v6 = v154;
+        v112 = v169;
+LABEL_185:
+        v22 = v168;
+        goto LABEL_186;
+      }
+LABEL_188:
+      if ( *(_BYTE *)(self + 12446) != 0 )
+        sub_1402393E0(a1: self, a2: LowPart, a3: v18);
+      sub_140235240(a1: self, a2: LowPart, a3: v18);
+      v114 = *(_QWORD **)(self + 4160);
+      for ( n = (_QWORD *)*v114; n != v114; n = (_QWORD *)*n )
+      {
+        v116 = (__int64 *)n[3];
+        for ( ii = (__int64 *)n[4]; v116 != ii; ++v116 )
+        {
+          v118 = *v116;
+          if ( *(_BYTE *)(*v116 + 773) != 0 && *(_BYTE *)(v118 + 1864) != 0 )
+          {
+            v119 = sub_14003BDB0(a1: v163, a2: v118 + 1872);
+            sub_1404B3A50(a1: v118, a2: v119);
+          }
+        }
+      }
+      v120 = *(_QWORD **)(self + 4224);
+      for ( jj = (_QWORD *)*v120; jj != v120; jj = (_QWORD *)*jj )
+      {
+        v122 = (__int64 *)jj[3];
+        for ( kk = (__int64 *)jj[4]; v122 != kk; ++v122 )
+        {
+          v124 = *v122;
+          if ( *(_BYTE *)(*v122 + 773) != 0 && *(_BYTE *)(v124 + 1864) != 0 )
+          {
+            v125 = sub_14003BDB0(a1: v163, a2: v124 + 1872);
+            sub_1404B3A50(a1: v124, a2: v125);
+          }
+        }
+      }
+      v126 = 0;
+      cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)v159);
+      cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)v160);
+      v127 = *(_BYTE **)(self + 3488);
+      if ( v127[2602] == 0 )
+      {
+        v128 = (const cocos2d::CCPoint *)(*(__int64 (__fastcall **)(_BYTE *))(*(_QWORD *)v127 + 200LL))(a1: v127);
+        v129 = cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)&PerformanceCount, a2: v128);
+        cocos2d::CCPoint::operator=(this: (cocos2d::CCPoint *)(*(_QWORD *)(self + 3488) + 2704LL), a2: v129);
+        if ( *(_BYTE *)(self + 1058) != 0 )
+        {
+          v130 = (const cocos2d::CCPoint *)(*(__int64 (__fastcall **)(_QWORD))(**(_QWORD **)(self + 3496) + 200LL))(a1: *(_QWORD *)(self + 3496));
+          v131 = cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)&PerformanceCount, a2: v130);
+          cocos2d::CCPoint::operator=(this: (cocos2d::CCPoint *)(*(_QWORD *)(self + 3496) + 2704LL), a2: v131);
+        }
+        v132 = *(float *)(self + 1052);
+        if ( v132 != 0.0 && v132 != 1.0 )
+        {
+          if ( *(float *)(self + 12804) == -1.0 )
+            v132 = 1.0 - v132;
+          v126 = 1;
+          v133 = cocos2d::CCDirector::sharedDirector();
+          v134 = *(float *)cocos2d::CCDirector::getWinSize(a1: v133, a2: &PerformanceCount);
+          v135 = (float *)(*(__int64 (__fastcall **)(_QWORD))(**(_QWORD **)(self + 3488) + 200LL))(a1: *(_QWORD *)(self + 3488));
+          v136 = (float)((float)(v134 / *(float *)(self + 424))
+                       - (float)((float)(*v135 - *(float *)(self + 1040)) + (float)(*v135 - *(float *)(self + 1040))))
+               * v132;
+          v137 = cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)&v169, a2: v136, a3: 0.0);
+          v138 = (*(__int64 (__fastcall **)(_QWORD))(**(_QWORD **)(self + 3488) + 200LL))(a1: *(_QWORD *)(self + 3488));
+          cocos2d::CCPoint::operator+(a1: v138, a2: &PerformanceCount, a3: v137);
+          cocos2d::CCPoint::operator=(this: (cocos2d::CCPoint *)v159, a2: (const cocos2d::CCPoint *)&PerformanceCount);
+          if ( *(_BYTE *)(self + 1058) != 0 )
+          {
+            v139 = cocos2d::CCPoint::CCPoint(this: (cocos2d::CCPoint *)&v169, a2: v136, a3: 0.0);
+            v140 = (*(__int64 (__fastcall **)(_QWORD))(**(_QWORD **)(self + 3496) + 200LL))(a1: *(_QWORD *)(self + 3496));
+            cocos2d::CCPoint::operator+(a1: v140, a2: &PerformanceCount, a3: v139);
+            cocos2d::CCPoint::operator=(this: (cocos2d::CCPoint *)v160, a2: (const cocos2d::CCPoint *)&PerformanceCount);
+          }
+        }
+      }
+      v141 = *(float *)(self + 1312);
+      *(_BYTE *)(self + 1309) = v141 > 0.0;
+      if ( v141 > 0.0 )
+        *(float *)(self + 1312) = v141 - v6;
+      sub_14025BEA0(a1: *(_QWORD *)(self + 2384));
+      sub_1402B8EF0(a1: *(_QWORD *)(*(_QWORD *)(self + 3488) + 1968LL));
+      sub_1402B8EF0(a1: *(_QWORD *)(*(_QWORD *)(self + 3496) + 1968LL));
+      sub_14021FBE0(a1: self);
+      sub_1402222B0(a1: self);
+      if ( v126 != 0 )
+      {
+        (*(void (__fastcall **)(_QWORD, char *))(**(_QWORD **)(self + 3488) + 184LL))(
+          a1: *(_QWORD *)(self + 3488),
+          a2: v159);
+        if ( *(_BYTE *)(self + 1058) != 0 )
+          (*(void (__fastcall **)(_QWORD, char *))(**(_QWORD **)(self + 3496) + 184LL))(
+            a1: *(_QWORD *)(self + 3496),
+            a2: v160);
+      }
+      (*(void (__fastcall **)(__int64))(*(_QWORD *)self + 1016LL))(a1: self);
+      sub_1402466C0(a1: self);
+      sub_140242320(a1: self);
+      sub_140248880(a1: self);
+      v142 = *(float *)(self + 1052);
+      if ( (v142 == 0.0 || v142 == 1.0) && *(_BYTE *)(self + 1057) != 0 )
+      {
+        sub_14038B750(a1: *(_QWORD *)(self + 3488));
+        if ( *(_BYTE *)(self + 1058) != 0 )
+          sub_14038B750(a1: *(_QWORD *)(self + 3496));
+        *(_WORD *)(self + 1056) = 0;
+      }
+      v143 = *(float *)(self + 13996) + v6;
+      *(float *)(self + 13996) = v143;
+      if ( v143 >= 1.0 )
+      {
+        *(_DWORD *)(self + 13996) = 0;
+        v144 = *(unsigned int ***)(self + 2048);
+        v145 = *v144;
+        if ( *v144 != (unsigned int *)v144 )
+        {
+          do
+          {
+            v146 = qword_1406C2E88;
+            if ( qword_1406C2E88 == 0 )
+            {
+              PerformanceCount.QuadPart = (LONGLONG)operator new(Size: 0x888u);
+              qword_1406C2E88 = sub_140053100(a1: (LARGE_INTEGER)PerformanceCount.QuadPart);
+              (*(void (__fastcall **)(__int64))(*(_QWORD *)qword_1406C2E88 + 72LL))(a1: qword_1406C2E88);
+              v146 = qword_1406C2E88;
+            }
+            if ( (unsigned __int8)sub_140059D30(a1: v146, a2: v145[4]) != 0 )
+            {
+              v145 = *(unsigned int **)v145;
+            }
+            else
+            {
+              v147 = *(_QWORD *)(self + 2064);
+              v148 = (unsigned int **)(v147
+                                     + 16
+                                     * ((0x100000001B3LL
+                                       * (*((unsigned __int8 *)v145 + 19)
+                                        ^ (0x100000001B3LL
+                                         * (*((unsigned __int8 *)v145 + 18)
+                                          ^ (0x100000001B3LL
+                                           * (*((unsigned __int8 *)v145 + 17)
+                                            ^ (0x100000001B3LL
+                                             * (*((unsigned __int8 *)v145 + 16) ^ 0xCBF29CE484222325uLL))))))))
+                                      & *(_QWORD *)(self + 2088)));
+              v149 = *v148;
+              if ( v148[1] == v145 )
+              {
+                if ( v149 == v145 )
+                {
+                  v150 = *(unsigned int **)(self + 2048);
+                  *(_QWORD *)(v147
+                            + 16
+                            * ((0x100000001B3LL
+                              * (*((unsigned __int8 *)v145 + 19)
+                               ^ (0x100000001B3LL
+                                * (*((unsigned __int8 *)v145 + 18)
+                                 ^ (0x100000001B3LL
+                                  * (*((unsigned __int8 *)v145 + 17)
+                                   ^ (0x100000001B3LL * (*((unsigned __int8 *)v145 + 16) ^ 0xCBF29CE484222325uLL))))))))
+                             & *(_QWORD *)(self + 2088))) = v150;
+                }
+                else
+                {
+                  v150 = *((unsigned int **)v145 + 1);
+                }
+                v148[1] = v150;
+              }
+              else if ( v149 == v145 )
+              {
+                *(_QWORD *)(v147
+                          + 16
+                          * ((0x100000001B3LL
+                            * (*((unsigned __int8 *)v145 + 19)
+                             ^ (0x100000001B3LL
+                              * (*((unsigned __int8 *)v145 + 18)
+                               ^ (0x100000001B3LL
+                                * (*((unsigned __int8 *)v145 + 17)
+                                 ^ (0x100000001B3LL * (*((unsigned __int8 *)v145 + 16) ^ 0xCBF29CE484222325uLL))))))))
+                           & *(_QWORD *)(self + 2088))) = *(_QWORD *)v145;
+              }
+              v151 = *(unsigned int **)v145;
+              --*(_QWORD *)(self + 2056);
+              **((_QWORD **)v145 + 1) = v151;
+              *((_QWORD *)v151 + 1) = *((_QWORD *)v145 + 1);
+              sub_1400CDA80(a1: v145 + 6);
+              j_j_free(Block: v145);
+              v145 = v151;
+            }
+          }
+          while ( v145 != *(unsigned int **)(self + 2048) );
+          v22 = v168;
+        }
+      }
+      *(_BYTE *)(self + 12673) = 0;
+      *(double *)(self + 14224) = v4;
+      *(_BYTE *)(self + 14232) = 0;
+      if ( v22 != 0 )
+        (*(void (__fastcall **)(__int64))(*(_QWORD *)self + 32LL))(a1: self);
+    }
+  }
+  else
+  {
+    *(double *)(self + 968) = v5 + *(double *)(self + 968);
+    *(double *)(self + 984) = v7 + *(double *)(self + 984);
+    sub_14025BEA0(a1: *(_QWORD *)(self + 2384));
+    sub_1402B8EF0(a1: *(_QWORD *)(*(_QWORD *)(self + 3488) + 1968LL));
+    sub_1402B8EF0(a1: *(_QWORD *)(*(_QWORD *)(self + 3496) + 1968LL));
+    sub_14021FBE0(a1: self);
+    sub_1402222B0(a1: self);
+    (*(void (__fastcall **)(__int64))(*(_QWORD *)self + 1016LL))(a1: self);
+    sub_1402466C0(a1: self);
+    sub_140248880(a1: self);
+    if ( byte_1406C10A0 == 0 )
+    {
+      QueryPerformanceFrequency(lpFrequency: &Frequency);
+      byte_1406C10A0 = 1;
+    }
+    QueryPerformanceCounter(lpPerformanceCount: &PerformanceCount);
+    *(double *)(self + 14224) = (double)PerformanceCount.QuadPart / (double)Frequency.QuadPart;
+  }
+}

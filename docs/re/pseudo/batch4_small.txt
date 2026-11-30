@@ -1,0 +1,75 @@
+// Batch 4 (pasted in chat)
+
+// ===== GameObject::getObjectRect()  0x1401976A0  (asm) =====
+// mov rax, [rcx]
+// movss xmm2, dword ptr [rcx+398h]     ; height multiplier = *(float*)(obj+920)
+// movss xmm1, dword ptr [rcx+394h]     ; width multiplier  = *(float*)(obj+916)
+// jmp qword ptr [rax+498h]             ; getObjectRect(float, float)
+
+// ===== GJBaseGameLayer::canBeActivatedByPlayer  0x1402178C0 =====
+bool __fastcall sub_1402178C0(__int64 a1, __int64 a2, _DWORD *a3)
+{
+  if ( (*(unsigned __int8 (__fastcall **)(_DWORD *, _QWORD))(*(_QWORD *)a3 + 1576LL))(a1: a3, a2: *(unsigned __int8 *)(a2 + 2928)) == 0 )
+    goto LABEL_14;
+  // look up key (object uid a3[231], player uid a2+924) in std::map at a1+1264
+  ...
+  if ( not found )
+  {
+LABEL_14:
+    map[(obj uid, player uid)] = *(_DWORD *)(a1 + 992);
+    return (*(unsigned __int8 (__fastcall **)(_DWORD *, __int64))(*(_QWORD *)a3 + 1376LL))(a1: a3, a2) == 0;  // !hasBeenActivatedByPlayer
+  }
+  else
+  {
+    map[(obj uid, player uid)] = *(_DWORD *)(a1 + 992);
+    return false;
+  }
+}
+
+// ===== GJBaseGameLayer::flipGravity  0x140212B00 =====
+void __fastcall sub_140212B00(__int64 a1, __int64 a2, char a3, char a4)
+{
+  if ( *(_BYTE *)(a2 + 2495) != a3 )
+  {
+    sub_14039A1D0(a1: a2, a2: a3, a3: a4);
+    if ( *(_BYTE *)(a1 + 2144) == 0 && *(_BYTE *)(a1 + 1058) != 0 && *(_BYTE *)(*(_QWORD *)(a1 + 3504) + 340LL) == 0 )
+    {
+      v8 = p2; v9 = p1;
+      if ( p1 and p2 are in the same mode (ship, ball, ufo, spider, robot, swing flags all equal) )
+      {
+        if ( a2 uid == p1 uid ) v9 = p2;      // the other player
+        sub_14039A1D0(a1: v9, a2: a3 ^ 1, a3: a4);
+      }
+    }
+  }
+}
+
+// ===== GJBaseGameLayer::playerWillSwitchMode  0x140212EF0 =====
+void __fastcall sub_140212EF0(__int64 a1, __int64 a2, __int64 a3)
+{
+  if ( a3 != 0 )
+  {
+    *(_QWORD *)(a1 + 1024) = a3;
+    if ( *(_DWORD *)(a3 + 1256) == 1 )
+    {
+      *(_BYTE *)(a1 + 785) = *(_BYTE *)(a3 + 1764);
+      *(_BYTE *)(a1 + 786) = *(_BYTE *)(a3 + 1776);
+      if ( *(_BYTE *)(a3 + 1765) != 0 )
+      {
+        v6 = *(float *)(a3 + 1768); v7 = *(float *)(a3 + 1772);
+        *(float *)(a1 + 720) = fminf(fmaxf(v6, 1.0), 40.0);
+        *(float *)(a1 + 716) = fminf(fmaxf(v7, 0.0), 1.0);
+      }
+    }
+    sub_140213180(a1, a2, a3: type, a4: 0);                      // updateDualGround(player, mode, instant=false, duration lost)
+    sub_140231FF0(a1, a2: objectTypeToGameEvent(type), a3: 0, a4: 0);
+    if ( type > 0x29 || !bit(type) of 0x20004080020 )            // not ship(5)/ufo(19)/wave(26)/swing(41)
+      (*(void (__fastcall **)(__int64, _QWORD))(*(_QWORD *)a1 + 1120LL))(a1, a2: 0);
+    if ( dual && *(_BYTE *)(*(_QWORD *)(a1 + 3504) + 340LL) == 0 )
+    {
+      other = the other player;
+      v15 = other already in this portal's mode (5 ship, 6 cube = no mode, 16 ball, 19 ufo, 27 robot, 33 spider, 41 swing);
+      if ( *(_BYTE *)(a1 + 2144) == 0 && v15 ) sub_14039A1D0(a1: a2, a2: other.upside == 0, a3: 1);
+    }
+  }
+}
