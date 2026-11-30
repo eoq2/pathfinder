@@ -81,9 +81,22 @@ void World::collisionCheckObjects(SimPlayer& p, std::vector<SimObject*>& objects
         case ObjType::RedJumpPad: case ObjType::SpiderPad:
             bumpPlayer(p, *o);                                       // Rings.cpp
             break;
-        case ObjType::GravityPad:
-            // Lines 363-389: flips gravity + propellPlayer if facing the right way.  TODO
+        case ObjType::GravityPad: {
+            // Lines 363-389.  Facing: sub_1401A19D0 isFacingLeft (sideways) / sub_1401A1910 isFacingDown.
+            const bool facing = p.isSideways ? objectFacesLeft(*o) : objectFacesDown(*o);
+            const bool flip = !facing;
+            if (p.isUpsideDown == flip || !canBeActivatedByPlayer(p, *o)) break;
+            if (o->reverses1796) p.reversePlayer(o);
+            // v14[1052]==0 -> vtable +1280 (pad effect, visual)
+            p.lastPortalX = o->x; p.lastPortalY = o->y + -10.0f;     // +2560
+            finishPortal();                                          // vtable +1368
+            p.lastActivatedPortal = o->uniqueId;                     // +2688
+            p.propellPlayer(0.8f, o->noEffects, o->type);            // 0x14039F850 (0.8 from the v0.2.2 log)
+            flipGravity(p, flip, true);                              // 0x140212B00
+            p.padRingRelated = true;                                     // +2016
+            p.event(48);
             break;
+        }
         case ObjType::YellowJumpRing: case ObjType::PinkJumpRing: case ObjType::GravityRing:
         case ObjType::GreenRing: case ObjType::DropRing: case ObjType::RedJumpRing:
         case ObjType::CustomRing: case ObjType::DashRing: case ObjType::GravityDashRing:
@@ -157,6 +170,21 @@ void World::collisionCheckObjects(SimPlayer& p, std::vector<SimObject*>& objects
 // Objects that can fire more than once (vtable +1576) only fire on a new contact: the map
 // (object, player) -> step remembers the contact. Otherwise: once per player.
 // ============================================================================
+// GameObject facing (used by gravity pads).  Assumed: an object faces down when it is
+// upside down (rotated ~180, or flipped vertically), and left when rotated ~-90 / flipped.
+// Exact versions: sub_1401A1910 (isFacingDown) / sub_1401A19D0 (isFacingLeft)  TODO
+static float normDeg(float r) { r = std::fmod(r, 360.f); return r < 0 ? r + 360.f : r; }
+bool objectFacesDown(const SimObject& o) {
+    const float r = normDeg(o.rotation);
+    const bool rotDown = r > 90.f && r < 270.f;
+    return rotDown != (o.scaleY < 0.f);
+}
+bool objectFacesLeft(const SimObject& o) {
+    const float r = normDeg(o.rotation);
+    const bool rotLeft = r > 180.f && r < 360.f;
+    return rotLeft != o.flipX;
+}
+
 bool World::canBeActivatedByPlayer(SimPlayer& p, SimObject& o) {
     const std::pair<int,int> key{o.uniqueId, p.uniqueId};
     if (o.multiActivate) {
