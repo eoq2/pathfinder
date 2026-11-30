@@ -97,7 +97,7 @@ void World::collisionCheckObjects(SimPlayer& p, std::vector<SimObject*>& objects
         case ObjType::RegularSizePortal: case ObjType::MiniSizePortal:
             if (!canBeActivatedByPlayer(p, *o)) break;
             markPortal();
-            togglePlayerScale(p, o->type == ObjType::MiniSizePortal, o->noEffects); // 0x1403A0700 TODO
+            togglePlayerScale(p, o->type == ObjType::MiniSizePortal, o->noEffects); // 0x1403A0700
             finishPortal();
             break;
         case ObjType::Modifier: case ObjType::EnterEffectObject:
@@ -306,13 +306,30 @@ float World::getMaxPortalY() {
     return getMinPortalY() + (float)(groundHeight / cameraZoom);
 }
 
+// GJBaseGameLayer::playerCircleCollision  0x140211DF0
+bool World::playerCircleCollision(SimPlayer& p, SimObject& o) {
+    float r = (o.scaleX == 1.0f && o.scaleY == 1.0f) ? o.radius : std::fmax(o.scaleX, o.scaleY) * o.radius;
+    const Rect pr = p.rect();
+    if (circleDistanceMode463) {
+        const float dx = p.x - o.x, dy = p.y - o.y;
+        return (float)((float)(pr.w * 0.5f) + r) >= std::sqrt(dx * dx + dy * dy);
+    }
+    if (o.x >= pr.minX() && o.x <= pr.maxX() && o.y >= pr.minY() && o.y <= pr.maxY()) return true;
+    auto far = [&](float cx, float cy) {
+        const float dx = cx - o.x, dy = cy - o.y;
+        return r <= std::fabs(std::sqrt(dx * dx + dy * dy));
+    };
+    if (far(pr.maxX(), pr.maxY()) && far(pr.maxX(), pr.minY()) && far(pr.minX(), pr.minY()) && far(pr.minX(), pr.maxY()))
+        return false;
+    return true;
+}
+
 // ---- stubs, named after the GD function each waits for ---------------------
-void World::togglePlayerScale(SimPlayer&, bool, bool) {}               // 0x1403A0700
+void World::togglePlayerScale(SimPlayer& p, bool mini, bool ne) { p.togglePlayerScale(mini, ne); } // 0x1403A0700
 void World::playerTouchedTrigger(SimPlayer&, SimObject&) {}            // 0x140217F50
 void World::toggleDualMode(SimObject&, bool, SimPlayer&) {}            // 0x1402168D0
 void World::collidedWithSlope(SimPlayer&, SimObject&) {}               // 0x14038F810
 void World::teleportPlayer(SimObject&, SimPlayer&) {}                  // 0x14020FDB0
 void World::calculateForceToTarget(SimObject&, SimPlayer&, float& fx, float& fy) { fx = fy = 0.f; } // 0x1404C1EC0
-bool World::playerCircleCollision(SimPlayer&, SimObject&) { return false; } // 0x140211DF0
 
 } // namespace pf
