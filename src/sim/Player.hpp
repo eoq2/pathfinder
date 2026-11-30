@@ -133,7 +133,9 @@ struct SimPlayer {
     float hitMulW = 1.f, hitMulH = 1.f;  // +1160 / +1164 (live: 1)
     bool wasTeleported = false;          // +1376 m_wasTeleported
     bool fixGravityBug = false;          // +1377 m_fixGravityBug
-    bool flag2713 = false;               // +2713 m_unkA99 (flips the gravity sign in playerIsFallingBugged)
+    bool flag2713 = false;               // +2713 = the level's dual flag (toggleDualMode sets it on both players;
+                                         //         flips the gravity sign in playerIsFallingBugged)
+    bool flag2728 = false;               // +2728 set on player 2 while a dual portal runs toggleDualMode
     bool isOnGround4 = false;            // +2872 isOnGround2 at the start of checkCollisions
     bool outOfBoundsLastStep = false;    // +3128: bounds death needs two steps in a row
     double lastFlipTime = 0.0;           // +2048 m_lastFlipTime
@@ -228,7 +230,8 @@ struct SimPlayer {
     void toggleSpiderMode(bool e, bool ne); // 0x14039BA70 ported (27x27)
     void toggleSwingMode(bool e, bool ne);  // 0x14039AB20 ported
     void togglePlayerScale(bool mini, bool noEffects); // 0x1403A0700 ported (0.6)
-    void resetPlayerIcon();                 // 0x14039B2E0 TODO (assumed: back to 30x30)
+    void resetPlayerIcon();                 // 0x14039B2E0 ported (hitbox parts)
+    void copyAttributes(const SimPlayer& from); // sub_1403A04A0  TODO (placeholder: copies the physics state)
     bool layerFlag12837 = false;            // play layer +12837 (skips the mini burst effect)
     // 0x1403919B0 collidedWithObject -> 0x140391A70 collidedWithObjectInternal (PlayerCollide.cpp).
     // rect == nullptr means "use the object's own rect" (GD passes an all-zero CCRect for that).
@@ -258,7 +261,7 @@ struct SimPlayer {
     // getObjectRect: +1160 * +764 by +1164 * +768, times +916/+920 (all from the live dump).
     Rect rect() const { return objectRect(hitMulW, hitMulH, hitW, hitH, false, false, 0.f, 0.f, x, y, rectMulW, rectMulH); }
     // Inner hitbox (vtable +1160, getObjectRect2 0x140197850): touching a block with this kills.
-    // TODO: real sizes. 0.3 of the outer box is a placeholder.
+    // Inner box = getObjectRect(k, k) with k = dword_140622AA0 (batch 12 asm). 0.3 until we know k.
     Rect innerRect() const { return objectRect(hitMulW, hitMulH, hitW, hitH, false, false, 0.f, 0.f, x, y, 0.3f, 0.3f); }
     std::set<int> forceBlocksUsed;       // +2968 m_jumpPadRelated: force-block ids already applied this step
     void event(int id, int material = 0) { if (gameEvent) gameEvent(eventCtx, id, material); }
