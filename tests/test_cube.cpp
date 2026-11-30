@@ -187,6 +187,24 @@ int main() {
         if (!d1 || !d2 || std::fabs(flat) > 0.001f || !(up > 12.f && up < 13.5f)) { std::puts("  FAIL"); ++fails; }
     }
 
+    // 10) Hitbox sizes per portal: wave 10, spider 27, mini cube 18, back to cube 30.
+    {
+        auto through = [&](ObjType type) {
+            World w; SimPlayer& p = w.p1; hook(w, p);
+            p.y = 105.f; p.isOnGround = p.isOnGround2 = true;
+            SimObject portal; portal.uniqueId = 60; portal.type = type;
+            portal.x = 40.f; portal.y = 120.f; portal.width = 34.f; portal.height = 86.f;
+            w.objects.push_back(portal);
+            for (int t = 0; t < 40; ++t) step(w, p, dt);
+            return p.rect();
+        };
+        const Rect wave = through(ObjType::WavePortal), spider = through(ObjType::SpiderPortal),
+                   mini = through(ObjType::MiniSizePortal);
+        std::printf("hitboxes: wave %.0fx%.0f, spider %.0fx%.0f, mini cube %.0fx%.0f\n",
+                    wave.w, wave.h, spider.w, spider.h, mini.w, mini.h);
+        if (wave.w != 10.f || spider.w != 27.f || mini.w != 18.f) { std::puts("  FAIL"); ++fails; }
+    }
+
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails;
 }
