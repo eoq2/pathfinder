@@ -66,22 +66,22 @@ int g_traceStep = -1;               // -1 = not tracing
 constexpr int kTraceSteps = 2400;   // 10 s at 240 TPS
 
 void dumpRuntimeRects(PlayerObject* p) {
-    // vtable +1160 = 0x1401976A0 (fresh rect, hidden return pointer), +1168 = 0x140197850 (cached).
-    using RectOut = CCRect* (*)(void*, CCRect*);
+    // vtable +1168 = 0x140197850 (cached rect). (+1160 takes the two multipliers in float
+    // registers, so calling it without them gave a 0x0 rect in v0.2.2 - not used any more.)
     using RectRef = CCRect const* (*)(void*);
     auto vt = *reinterpret_cast<void* const* const*>(p);
-    CCRect fresh;
-    reinterpret_cast<RectOut>(vt[1160 / 8])(p, &fresh);
     auto cached = reinterpret_cast<RectRef>(vt[1168 / 8])(p);
-    log::info("[dump] step {} rect+1160 x={} y={} w={} h={} | rect+1168 x={} y={} w={} h={} | size+2736={} +764={}",
-              g_traceStep, fresh.origin.x, fresh.origin.y, fresh.size.width, fresh.size.height,
-              cached->origin.x, cached->origin.y, cached->size.width, cached->size.height,
+    log::info("[dump] step {} rect+1168 x={} y={} w={} h={} | size+2736={} +764={}",
+              g_traceStep, cached->origin.x, cached->origin.y, cached->size.width, cached->size.height,
               rd<float>(p, 2736), rd<float>(p, 764));
 }
 
 void tracePlayer(PlayerObject* p, float dt) {
-    log::info("[trace] s={} dt={} x={} y={} vy={} g={} g2={} dead={} mode={}{}{}{}{}{}{}{} t={}",
-              g_traceStep, dt, rd<float>(p, 2704), rd<float>(p, 2708), rd<double>(p, 2464),
+    // +2704 is only copied from the node at the end of each frame, so it lags behind
+    // mid-frame. nx/ny is the live node position the physics actually moves.
+    auto const node = p->getPosition();
+    log::info("[trace] s={} dt={} x={} y={} nx={} ny={} vy={} g={} g2={} dead={} mode={}{}{}{}{}{}{}{} t={}",
+              g_traceStep, dt, rd<float>(p, 2704), rd<float>(p, 2708), node.x, node.y, rd<double>(p, 2464),
               (int)rd<uint8_t>(p, 2497), (int)rd<uint8_t>(p, 2572), (int)rd<uint8_t>(p, 2496),
               (int)rd<uint8_t>(p, 2489), (int)rd<uint8_t>(p, 2490), (int)rd<uint8_t>(p, 2491),
               (int)rd<uint8_t>(p, 2492), (int)rd<uint8_t>(p, 2493), (int)rd<uint8_t>(p, 2494),
