@@ -31,6 +31,7 @@ struct Rect {
 };
 
 // GameObject::getObjectRect(float, float) 0x1401976C0, written for any object/player.
+// Arguments in GD's order: +1160, +1164 (scale), +764, +768 (size), then the +916/+920 multipliers.
 inline Rect objectRect(float width, float height, float scaleX, float scaleY, bool absScale,
                        bool rotated90, float offX, float offY, float posX, float posY,
                        float mulW, float mulH) {
@@ -50,9 +51,9 @@ struct SimObject {
     ObjType type = ObjType::Solid; // +928
     float x = 0, y = 0;          // real position (vtable +1192)
     float lastX = 0, lastY = 0;  // +1232 position last step (moving objects)
-    float width = 30, height = 30; // +1160 / +1164 hitbox size
-    float scaleX = 1, scaleY = 1;  // +764 / +768
-    bool absScale = false;       // +877
+    float width = 30, height = 30; // +764 / +768 base hitbox size
+    float scaleX = 1, scaleY = 1;  // +1160 / +1164 scale (negative when flipped; also scales the radius)
+    bool absScale = false;       // +877 (use |scale|)
     bool rotated90 = false;      // +912
     float offX = 0, offY = 0;    // getBoxOffset() 0x1401A17D0  TODO port
     float radius = 0;            // +908 (> 0: circle hitbox)
@@ -79,9 +80,13 @@ struct SimObject {
     bool exclusiveRing1856 = false; // +1856: this orb is used alone on a click, and never auto-used
     bool flag760 = false;        // +760
     int lastTouchedStep = 0;     // vtable +1656
+    float rotation = 0;          // getObjectRotation (vtable +1408), degrees
+    bool flipX = false;          // isFlipX (vtable +1256)
+    float rotationX = 0, rotationY = 0; // CCNode getRotationX/Y (vtable +360/+376): skew
 
-    Rect rect() const { return objectRect(width, height, scaleX, scaleY, absScale, rotated90,
-                                          offX, offY, x, y, 1.f, 1.f); }
+    float rectMulW = 1, rectMulH = 1; // +916 / +920
+    Rect rect() const { return objectRect(scaleX, scaleY, width, height, absScale, rotated90,
+                                          offX, offY, x, y, rectMulW, rectMulH); }
 };
 
 } // namespace pf
