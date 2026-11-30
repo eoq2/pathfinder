@@ -62,6 +62,7 @@ struct World {
     bool flag12444 = false;              // +12444 (part of ignoreDamage; skips mirror portals)
     bool flag2144 = false;               // +2144 (disables dual-mode gravity mirroring)
     bool levelSetting340 = false;        // level settings (+3504) byte +340 (same)
+    bool circleDistanceMode463 = false;  // level settings (+3504) byte +463: circle hitboxes use plain distance
     int stepCounter = 0;                 // +992 (2 per full step, 1 per half step)
     std::map<std::pair<int,int>, int> activationContact; // +1264 (object uid, player uid) -> step
     SimObject* currentModePortal = nullptr; // +1024
@@ -93,9 +94,12 @@ struct World {
     void playerTouchedRing(SimPlayer& p, SimObject& o);
     void togglePlayerScale(SimPlayer& p, bool mini, bool noEffects);
     void playerTouchedTrigger(SimPlayer& p, SimObject& o);
-    void toggleDualMode(SimObject& o, bool dual, SimPlayer& p);
+    void toggleDualMode(SimObject* portal, bool dual, SimPlayer* touching, bool noReset = false);
+    void triggerObject(SimObject& o, int playerUid);   // EffectGameObject::triggerObject (vtable +1128) TODO
+    std::map<std::pair<int,int>, bool> triggerActivated; // effect manager (+2384) map at +1368
     void collidedWithSlope(SimPlayer& p, SimObject& o);
     void teleportPlayer(SimObject& o, SimPlayer& p);
+    unsigned long long teleportRand = 0; // qword_1406C2EF8: separate 64-bit LCG used for random teleport exits
     void calculateForceToTarget(SimObject& o, SimPlayer& p, float& fx, float& fy);
     bool playerCircleCollision(SimPlayer& p, SimObject& o);
 };
