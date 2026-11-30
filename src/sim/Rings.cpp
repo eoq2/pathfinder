@@ -134,7 +134,12 @@ void World::bumpPlayer(SimPlayer& p, SimObject& o) {
     o.activatedMask |= (1u << p.playerIndex);
     p.lastActivatedPortal = o.uniqueId;
     if (o.reverses1796) p.reversePlayer(&o);
-    p.bumpPad(1.0f /*TODO lost float arg*/, o.type, o.noEffects, &o);
+    // Strengths from the v0.2.2 log ([pad] bumpPlayer): yellow 1, pink 0.65, red 1.25.
+    // The spider pad doesn't use it (bumpPad returns before propellPlayer).
+    float bumpMod = 1.0f;
+    if (o.type == ObjType::PinkJumpPad) bumpMod = 0.65f;
+    else if (o.type == ObjType::RedJumpPad) bumpMod = 1.25f;
+    p.bumpPad(bumpMod, o.type, o.noEffects, &o);
     p.event(9);
 }
 
