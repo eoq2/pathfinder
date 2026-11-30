@@ -1,0 +1,23 @@
+// Batch 11 small functions (pasted in chat). Float constants decoded.
+ 
+// ===== PlayerObject::toggleDartMode  0x14039AF90 =====  (wave)
+// if (isDart != e) { gameModeChangedTime = totalTime; isDart = e; if (e) switchedToMode(26);
+//   rotation reset; yVelocity *= 0.5; isOnGround2 = 0; isOnGround = 0; +2019 = 0;
+//   if (e) { +2736 = 20.0 (1101004800); +764 = +768 = 10.0 (1092616192); sprites/streak (visual) }
+//   else  { sprite frame; resetPlayerIcon (0x14039B2E0) } }
+ 
+// ===== PlayerObject::toggleSwingMode  0x14039AB20 =====
+// same physics as the ship: gameModeChangedTime, isSwing = e, switchedToMode(41) if e, rotation reset,
+// yVelocity *= 0.5, isOnGround2 = 0, isOnGround = 0, +2019 = 0. Exit: resetPlayerIcon, disableSwingFire.
+ 
+// ===== PlayerObject::toggleSpiderMode  0x14039BA70 =====  (PlayerObject_toggleSpiderMode.txt)
+// if (isSpider != e) { gameModeChangedTime = totalTime; isSpider = e;
+//   if (e) { switchedToMode(33); +2736 = +764 = +768 = 27.0 (1104674816); robotBoostTime = 1.5; rotation reset }
+//   else  { resetPlayerIcon } }     <- no velocity or ground change
+ 
+// ===== PlayerObject::togglePlayerScale  0x1403A0700 =====  (PlayerObject_togglePlayerScale.txt)
+// mini: only if vehicleSize == 1 -> vehicleSize = 0.6f (1058642330)
+// normal: only if vehicleSize != 1 -> if platformer stateScale(+2800) = 2; vehicleSize = 1.0
+// then +916 = +920 = vehicleSize (the hitbox multipliers)
+// effects: when playEffects(+2020) && !+2017 && !layer+12837 && !noEffects, one rand() call (the burst position)
+ 
