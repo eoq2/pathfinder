@@ -163,6 +163,5 @@ void SimPlayer::postCollision(float dt, bool isHalfTick) {
     --reverseRelated;
 }
 
-void SimPlayer::boostPlayer(float yVel) { setYVelocity(yVel, 0); boostActive = true; } // 0x14039FEE0 TODO real
 
 } // namespace pf
