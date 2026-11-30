@@ -2,6 +2,7 @@
 // Build: g++ -std=c++20 -ffp-contract=off tests/test_cube.cpp src/sim/Player.cpp src/sim/Collision.cpp
 #include "../src/sim/World.hpp"
 #include <cstdio>
+#include <cmath>
 
 using namespace pf;
 
@@ -160,6 +161,30 @@ int main() {
         }
         std::printf("yellow orb: used %d, y velocity after click %.3f\n", (int)p.hasEverHitRing, vy);
         if (!p.hasEverHitRing || !(vy > 10.f)) { std::puts("  FAIL"); ++fails; }
+    }
+
+    // 9) Dash orb: a flat dash orb keeps the cube level; one turned 45 degrees sends it up at 45.
+    {
+        auto dash = [&](float rot, float& dy10) {
+            World w; SimPlayer& p = w.p1; hook(w, p);
+            p.y = 300.f; p.isOnGround = p.isOnGround2 = false;
+            SimObject orb; orb.uniqueId = 51; orb.type = ObjType::DashRing;
+            orb.x = 20.f; orb.y = 295.f; orb.width = 36.f; orb.height = 36.f; orb.rotation = rot;
+            w.objects.push_back(orb);
+            float y0 = 0.f;
+            for (int t = 0; t < 14; ++t) {
+                if (t == 2) press();
+                step(w, p, dt);
+                if (t == 3) y0 = p.y;
+            }
+            dy10 = p.y - y0;
+            return p.isDashing;
+        };
+        float flat = 0.f, up = 0.f;
+        const bool d1 = dash(0.f, flat), d2 = dash(-45.f, up);
+        std::printf("dash orb: dashing %d/%d, y change over 10 steps flat %.3f, at -45 deg %.3f (x moves %.3f)\n",
+                    (int)d1, (int)d2, flat, up, 10 * 0.9 * 5.7700018882751465 * 0.25);
+        if (!d1 || !d2 || std::fabs(flat) > 0.001f || !(up > 12.f && up < 13.5f)) { std::puts("  FAIL"); ++fails; }
     }
 
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
