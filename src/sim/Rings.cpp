@@ -4,6 +4,7 @@
 //   GJBaseGameLayer::bumpPlayer        0x1402179D0  (pads; the velocity part is PlayerObject::bumpPlayer, TODO)
 #include "World.hpp"
 #include <algorithm>
+#include <cmath>
 
 namespace pf {
 
@@ -138,9 +139,123 @@ void World::bumpPlayer(SimPlayer& p, SimObject& o) {
 }
 
 // ---- waiting for pseudocode -------------------------------------------------
-void SimPlayer::bumpPad(float, ObjType, bool, SimObject*) {}     // PlayerObject::bumpPlayer 0x14039F6A0
-void SimPlayer::reversePlayer(SimObject*) {}                      // 0x140398430
-void SimPlayer::startDashing(SimObject*) {}                       // 0x140395910
-void SimPlayer::resetTouchedRings(bool) { touchingRings.clear(); } // 0x1403982E0 (placeholder)
+// PlayerObject::bumpPlayer  0x14039F6A0 (pads)
+void SimPlayer::bumpPad(float bumpMod, ObjType type, bool noEffects, SimObject* /*pad*/) {
+    if (isPlatformer || !flag2992) releasedSinceJump = true;
+    if (type == ObjType::SpiderPad) {
+        const bool faces = false;   // isFacingLeft / isFacingDown(pad)  TODO
+        if (faces != isUpsideDown) flipGravity(!isUpsideDown, true);
+        spiderTestJump(false);      // spiderTestJumpInternal(false) 0x1403943F0
+        event(18);
+        return;
+    }
+    propellPlayer(bumpMod, noEffects, type);
+    boostActive = false;
+    if (type == ObjType::RedJumpPad) {
+        boostActive = true;
+        lastGroundedX = 0.f; lastGroundedY = 0.f;
+    }
+}
+// PlayerObject::propellPlayer  0x14039F850: pads launch at bumpMod * 16.
+void SimPlayer::propellPlayer(float yVel, bool /*noEffects*/, ObjType /*type*/) {
+    isRising = true;
+    isOnGround2 = false;
+    isOnGround = false;
+    isOnSlope = false; wasOnSlope = false;
+    const float mul = (vehicleSize != 1.0f) ? 0.8f : 1.0f;
+    const int s = isUpsideDown ? -1 : 1;
+    setYVelocity((float)((float)((float)s * (float)(yVel * 16.0f)) * mul), 0);
+    if (isBall || isSpider || isSwing) yVelocity = yVelocity * 0.6000000238418579;
+    if (!isLocked && !isDashing) { isRotating = false; rotateSpeed = 0.f; }
+    lastGroundedX = x; lastGroundedY = y;
+}
+
+// PlayerObject::boostPlayer  0x14039FEE0
+void SimPlayer::boostPlayer(float yVel) {
+    isRising = true;
+    isOnGround2 = false;
+    isOnGround = false;
+    boostActive = true;
+    double v = yVel;
+    const double whole = (double)(int)yVel;
+    if (yVel != whole) v = std::round((v - whole) * 1000.0) / 1000.0 + whole;
+    yVelocity = v;
+    lastGroundedX = x; lastGroundedY = y;
+}
+// PlayerObject::reversePlayer  0x140398430
+void SimPlayer::reversePlayer(SimObject* o) {
+    if (isPlatformer) return;
+    if (o && reverseSync) {
+        const float v = (float)pendingX;
+        const float px = x + v, py = y + v;
+        const float dx = o->x - px, dy = o->y - py;
+        const float c = isSideways ? dy : dx;
+        pendingX = (double)(float)(c + c) + pendingX;
+    }
+    doReversePlayer(!isGoingLeft);
+}
+void SimPlayer::doReversePlayer(bool reverse) { isGoingLeft = reverse; }   // 0x140398510 TODO
+
+static float wrap180(float a) {
+    if (a > 180.0f) return a + -360.0f;
+    if (a < -180.0f) return a + 360.0f;
+    return a;
+}
+
+// PlayerObject::startDashing  0x140395910 (visual parts skipped)
+void SimPlayer::startDashing(SimObject* ring) {
+    if (isDashing) return;
+    isDashing = true;
+    lastLandTime = 0.0;
+    isRotating = false; rotateSpeed = 0.f;
+    if (ring) {
+        dashRingId = ring->uniqueId;
+        dashStartTime = totalTime;
+        float a = ring->rotation;                                 // v7
+        if (ring->flipX) a = a + 180.0f;
+        if (std::fabs(ring->rotationX - ring->rotationY) > 179.0f) a = a + 180.0f;
+        float ang = wrap180(std::fmod(-a, 360.0f));               // v10
+        if (!isPlatformer) {
+            float off = 0.0f;                                     // v11
+            if (isSideways) off = -90.0f;
+            if (isGoingLeft) off = off + 180.0f;
+            if (off != 0.0f) ang = wrap180(ang + off);
+            if (std::fabs(ang) > 90.0f) ang = wrap180((ang <= 0.0f ? -180.0f : 180.0f) - ang);
+            if (ang > 70.0f || ang < -70.0f) {
+                if (ang <= 0.0f) ang = (ang < 70.0f && ang > -180.0f) ? -70.0f : 70.0f;
+                else ang = (ang <= 70.0f || ang >= 180.0f) ? -70.0f : 70.0f;
+            }
+            if (off != 0.0f) ang = wrap180(ang - off);
+        }
+        // ccpForAngle(angle) * k: the float arguments are lost in the pseudocode.
+        // Assumed: degrees -> radians with cocos' 0.01745329252f, and k = 1.
+        const float rad = ang * 0.01745329252f;
+        float cx = std::cos(rad), cy = std::sin(rad);
+        float vx = cx, vy = cy;                                   // v17, v16
+        if (isSideways) { vx = cy; vy = cx; }
+        dashX = vx;
+        dashY = vy;
+        if (isPlatformer) {
+            if (vx < 0.0f) doReversePlayer(true);
+            else if (vx > 0.0f) doReversePlayer(false);
+        } else {
+            const double t = (float)(vy / std::fabs(vx));
+            dashY = t;
+            dashX = std::fabs(t);
+        }
+        dashAngle = ang;
+        dashRingDuration = 0.f;                                   // ring +1872, TODO from the level data
+    }
+    lastGroundedX = 0.f; lastGroundedY = 0.f;
+    event(23);
+}
+// PlayerObject::resetTouchedRings  0x1403982E0: keep only orbs touched again since the last reset.
+void SimPlayer::resetTouchedRings(bool removeAll) {
+    if (removeAll) { touchingRings.clear(); touchedRingIds.clear(); return; }
+    std::vector<SimObject*> keep;
+    for (SimObject* r : touchingRings) if (r && touchedRingIds.count(r->uniqueId)) keep.push_back(r);
+    touchingRings.swap(keep);
+    touchedRingIds.clear();
+}
 
 } // namespace pf
