@@ -345,8 +345,9 @@ void SimPlayer::updateJump(float dt) {
                     flipGravity(!isUpsideDown, true);
                     yVelocity = yVelocity * 0.6000000238418579;
                     jumpBuffered = false;
-                } else if (!isRobot && !isLocked && !isDashing) {
-                    isRotating = false; rotateSpeed = 0.f;               // cube spin reset (visual)
+                } else if (!isRobot && !isSpider && !isLocked && !isDashing) {
+                    isRotating = false; flag1640 = false; rotateSpeed = 0.f;   // lines 541-547
+                    runNormalRotation(false, 1.0f);                          // 0x14038D220 (speed: GUESS 1.0)
                 }
                 event(isRobot ? 13 : (isBall ? 19 : 12));
                 goto done;
@@ -392,6 +393,15 @@ void SimPlayer::updateJump(float dt) {
         const double whole = (double)(int)v;
         if (v != whole) v = std::round((v - whole) * 1000.0) / 1000.0 + whole;
         yVelocity = v;
+        // Lines 654-682: started falling (off an edge): start the spin.
+        {
+            const bool falling = isUpsideDown ? !(v <= 0.25) : !(v >= -0.25);
+            if (falling && !isBall && !isSpider && !isRobot && !isRotating && !isOnSlope && !flag1624 &&
+                (!isPlatformer || !isOnGround2) && !isLocked && !isDashing) {
+                isRotating = false; flag1640 = false; rotateSpeed = 0.f;
+                runNormalRotation(false, 1.0f);
+            }
+        }
         if (playerIsFallingBugged()) {
             const bool fast = isUpsideDown ? (yVelocity > 4.0) : (yVelocity < -4.0);
             if (fast) isOnGround2 = false;
