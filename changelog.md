@@ -1,3 +1,7 @@
+# v0.2.7
+- Simulator: rotated objects use the bounding box of their rotated hitbox (fixes tilted portals, spikes and pads being missed), exact "facing down/left" checks (vertically flipped gravity pads now work), the anti-cheat spike is ignored completely.
+- Verify: fields the game sets later in the same step are no longer reported as differences.
+
 # v0.2.6
 - Simulator: the cube's spin (it turns the player's hitbox for rotated objects), the anti-cheat spike no longer kills at the start of an attempt, a slope bookkeeping fix.
 - Verify mode: uses the game's exact time each step, says when the end of the level is reached, logs the first hidden difference (a value that differs before the position or death does), compares the spin, and leaves known noise out of the lists.
