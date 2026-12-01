@@ -95,7 +95,8 @@ struct SimObject {
     bool isAnticheatSpike = false; // GJBaseGameLayer::m_anticheatSpike: touching it never kills
     int lastTouchedStep = 0;     // vtable +1656
     float rotation = 0;          // getObjectRotation (vtable +1408), degrees
-    bool flipX = false;          // isFlipX (vtable +1256)
+    bool flipX = false;          // isFlipX (vtable +1256, +713)
+    bool flipY = false;          // isFlipY (vtable +1264, +714)
     float rotationX = 0, rotationY = 0; // CCNode getRotationX/Y (vtable +360/+376): skew
 
     float rectMulW = 1, rectMulH = 1; // +916 / +920
@@ -138,8 +139,9 @@ struct SimObject {
     bool tpFlag1913 = false;     // +1913: layer +1888 = {1,1}
     bool tpSnapGround = false;   // +1914: lastGroundedPos = position after the teleport
     bool tpRedirectDash = false; // +1915: turn an active dash  TODO
-    Rect rect() const { return objectRect(scaleX, scaleY, width, height, absScale, rotated90,
-                                          offX, offY, x, y, rectMulW, rectMulH); }
+    // GameObject::getObjectRect2 0x140197850 (the cached rect, vtable +1168): rotated objects
+    // (+744) use the bounding box of their oriented box (OBB2D::getBoundingRect 0x14006E270).
+    Rect rect() const;
     // GameObject::updateOrientedBox 0x1401A1570: centre = real position + box offset,
     // width = +916 * +764 * +1160, height = +920 * +768 * +1164, angle = -rotation in radians.
     OBB2D orientedBox() const;
