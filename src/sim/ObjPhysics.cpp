@@ -14,6 +14,7 @@ void World::collisionCheckObjects(SimPlayer& p, std::vector<SimObject*>& objects
     Rect pr = p.rect();
 
     for (SimObject* o : objects) {
+        if (o->isAnticheatSpike) continue;   // the game never treats it as an object to collide with
         if (o->type == ObjType::Decoration || o->disabled || o->removed) continue;
 
         switch (o->type) {
@@ -183,19 +184,24 @@ void World::collisionCheckObjects(SimPlayer& p, std::vector<SimObject*>& objects
 // Objects that can fire more than once (vtable +1576) only fire on a new contact: the map
 // (object, player) -> step remembers the contact. Otherwise: once per player.
 // ============================================================================
-// GameObject facing (used by gravity pads).  Assumed: an object faces down when it is
-// upside down (rotated ~180, or flipped vertically), and left when rotated ~-90 / flipped.
-// Exact versions: sub_1401A1910 (isFacingDown) / sub_1401A19D0 (isFacingLeft)  TODO
-static float normDeg(float r) { r = std::fmod(r, 360.f); return r < 0 ? r + 360.f : r; }
+// GameObject::isFacingDown 0x1401A1910 / isFacingLeft 0x1401A19D0 (from the asm).
+// r = (int)getObjectRotation() (truncated); f = isFlipY().
+static bool tiltedDown(int r) {
+    return (unsigned)(r - 91) <= 178u || (unsigned)(r + 269) <= 178u;    // r in [91, 269] or [-269, -91]
+}
 bool objectFacesDown(const SimObject& o) {
-    const float r = normDeg(o.rotation);
-    const bool rotDown = r > 90.f && r < 270.f;
-    return rotDown != (o.scaleY < 0.f);
+    const int r = (int)o.rotation;
+    const bool f = o.flipY;
+    if (r != 90 * (r / 90)) { const bool d = tiltedDown(r); return f ? !d : d; }
+    const int a = r < 0 ? -r : r;
+    return f ? (a != 180) : (a == 180);
 }
 bool objectFacesLeft(const SimObject& o) {
-    const float r = normDeg(o.rotation);
-    const bool rotLeft = r > 180.f && r < 360.f;
-    return rotLeft != o.flipX;
+    const int r = (int)o.rotation;
+    const bool f = o.flipY;
+    if (r != 90 * (r / 90)) { const bool d = tiltedDown(r); return f ? !d : d; }
+    const int a = r < 0 ? r + 360 : r;
+    return (a == 270 && !f) || (a == 90 && f);
 }
 
 bool World::canBeActivatedByPlayer(SimPlayer& p, SimObject& o) {
@@ -410,6 +416,22 @@ bool OBB2D::overlaps1Way(const OBB2D& o) const {
         if (lo > origin[a] + 1.0 || origin[a] > hi) return false;
     }
     return true;
+}
+
+Rect SimObject::rect() const {
+    if (!hasOrientedBox)
+        return objectRect(scaleX, scaleY, width, height, absScale, rotated90, offX, offY, x, y, rectMulW, rectMulH);
+    // OBB2D::getBoundingRect 0x14006E270 (min/max start at 0, a 0 min is replaced: kept as in the game)
+    const OBB2D b = orientedBox();
+    float minX = 0.f, maxX = 0.f, minY = 0.f, maxY = 0.f;
+    for (int k = 0; k < 4; ++k) {
+        const float px = b.cx[k], py = b.cy[k];
+        maxX = px > maxX ? px : maxX;
+        if (minX > px || minX == 0.f) minX = px;
+        maxY = py > maxY ? py : maxY;
+        if (minY > py || minY == 0.f) minY = py;
+    }
+    return Rect{ minX, minY, maxX - minX, maxY - minY };
 }
 
 OBB2D SimObject::orientedBox() const {
