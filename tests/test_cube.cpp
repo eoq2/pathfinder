@@ -358,9 +358,10 @@ int main() {
             prevY = p.y;
             if (p.isOnGround && t > 5) break;
         }
-        step(w, p, dt);
-        std::printf("spin: %.1f degrees at the top, %.1f after landing (speed %.2f deg/s)\n", apexRot, p.rotation, 180.0 / 0.43333334);
-        if (!(apexRot > 60.f && apexRot < 120.f) || std::fmod(p.rotation, 90.f) != 0.f) { std::puts("  FAIL"); ++fails; }
+        const float landRot = p.rotation;
+        for (int k = 0; k < 120; ++k) step(w, p, dt);
+        std::printf("spin: %.1f degrees at the top, %.1f on landing, settles to %.3f\n", apexRot, landRot, p.rotation);
+        if (!(apexRot > 60.f && apexRot < 120.f) || std::fabs(p.rotation - 180.f) > 0.01f) { std::puts("  FAIL"); ++fails; }
     }
 
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
