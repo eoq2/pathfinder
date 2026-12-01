@@ -45,6 +45,8 @@ struct VerifyState {
     int clicks = 0;
     int attempt = 0;
     bool reported = false;
+    bool spinNoted = false;
+    bool hiddenNoted = false;
 };
 VerifyState g;
 
@@ -230,13 +232,22 @@ std::string str(T v) {
     return o.str();
 }
 
-// Every documented field that differs (x/y use the live node position).
+// Fields that differ for reasons that don't affect physics (random numbers for the anti-cheat,
+// the visual follow trail, a counter the game ticks once more at the start of an attempt).
+bool isNoise(char const* name) {
+    static char const* const noise[] = { "anticheatSum", "anticheatRand", "anticheatGround", "followIndex",
+                                         "followAccum", "reverseRelated" };
+    for (auto n : noise) if (std::strcmp(n, name) == 0) return true;
+    return false;
+}
+
+// Every documented field that differs (x/y use the live node position), noise left out.
 std::vector<std::string> differences(PlayerObject* p, pf::SimPlayer const& s) {
     pf::SimPlayer gp = s;
     readPlayer(p, gp);
     std::vector<std::string> out;
 #define PF_CMP(T, name, off, ptr) \
-    if (gp.name != s.name) out.push_back(std::string(#name) + "(+" #off ") game=" + str(gp.name) + " sim=" + str(s.name));
+    if (gp.name != s.name && !isNoise(#name)) out.push_back(std::string(#name) + "(+" #off ") game=" + str(gp.name) + " sim=" + str(s.name));
     PF_PLAYER_FIELDS(PF_CMP)
 #undef PF_CMP
     return out;
@@ -293,7 +304,7 @@ void finishAttempt(char const* why) {
 
 void verifyStart(PlayLayer* pl) {
     finishAttempt("restarted");
-    g = VerifyState{ nullptr, {}, false, 0, 0, g.attempt + 1, false };
+    g = VerifyState{ nullptr, {}, false, 0, 0, g.attempt + 1, false, false, false };
     g.world = std::make_unique<pf::World>();
     auto& w = *g.world;
     w.tps = 240;
@@ -308,6 +319,7 @@ void verifyStart(PlayLayer* pl) {
     readGrid(pl, dirty);
     w.sortSections();                                     // by unique id, like the game (0x140205210)
     w.indexObjects();
+    if (auto spike = simObjectFor(pl->m_anticheatSpike)) spike->isAnticheatSpike = true;
 
     // Check our hitbox maths against the game's own rect (vtable +1168) for every object.
     using RectRef = CCRect const* (*)(void*);
@@ -401,19 +413,43 @@ void verifyAfterCollisions(PlayerObject* p, float dt) {
             g.active = false;
             return;
         }
-        // The cube's spin isn't simulated yet (updateRotation pending): give the sim the rotation the
-        // game's collision checks used this step (it is updated after them), so rotated hazards
-        // are still checked exactly. Remove once updateRotation is ported.
-        w.p1.rotation = pl->m_player1->getRotation();
+        // The spin (Rotation.cpp) still has two guessed numbers. Compare it, log the first
+        // difference of the attempt, then use the game's value so the physics checks stay exact.
+        const float gr1 = pl->m_player1->getRotation();
+        if (!g.spinNoted && w.p1.rotation != gr1) {
+            log::info("[verify] spin differs at step {}: game={} sim={} (rotateSpeed game={} sim={}, isRotating game={} sim={})",
+                      g.step, gr1, w.p1.rotation, rd<float>(pl->m_player1, 1824), w.p1.rotateSpeed,
+                      (int)rdb(pl->m_player1, 1832), (int)w.p1.isRotating);
+            g.spinNoted = true;
+        }
+        w.p1.rotation = gr1;
         if (pl->m_player2) w.p2.rotation = pl->m_player2->getRotation();
+        w.forcedLevelTime = rd<double>(pl, 968);              // the game's own time for this step
         w.step(pf::Input::None, pf::Input::None);
         ++g.step;
+        // The level's end locks the player (PlayLayer::checkForEnd, not simulated yet).
+        if (rdb(pl->m_player1, 2602) && !w.p1.isLocked) {
+            log::info("[verify] attempt {}: reached the end of the level after {} steps ({} clicks), all matched",
+                      g.attempt, g.step - 1, g.clicks);
+            g.reported = true;
+            g.active = false;
+            return;
+        }
     } else if (!(w.isDual && p == pl->m_player2)) {
         return;
     }
 
     pf::SimPlayer const& s = (p == pl->m_player1) ? w.p1 : w.p2;
     auto key = keyDifferences(p, s);
+    if (key.empty() && !g.hiddenNoted && p == pl->m_player1) {
+        // A value that differs before position or death does: usually the real cause of a later DIFF.
+        auto hidden = differences(p, s);
+        if (!hidden.empty()) {
+            g.hiddenNoted = true;
+            log::info("[verify] first hidden difference, attempt {} step {}:", g.attempt, g.step);
+            for (size_t i = 0; i < hidden.size() && i < 12; ++i) log::info("[verify]     {}", hidden[i]);
+        }
+    }
     if (key.empty()) {
         if (p == pl->m_player1 && s.isDead) {
             log::info("[verify] attempt {}: all {} steps matched, both died on the same step ({} clicks)",
