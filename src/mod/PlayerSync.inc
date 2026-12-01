@@ -43,6 +43,7 @@
     X(bool, flag1676, 1676, 0) \
     X(float, slopeAngleRadians, 1688, 0) \
     X(float, rotateSpeed, 1824, 0) \
+    X(float, spinMul1828, 1828, 0) \
     X(bool, isRotating, 1832, 0) \
     X(double, speedMultiplier, 1976, 0) \
     X(double, jumpVelocity, 1984, 0) \
@@ -156,6 +157,7 @@
     X(bool, platformerMovingLeft, 2905, 0) \
     X(bool, platformerMovingRight, 2906, 0) \
     X(bool, isSlidingRight, 2907, 0) \
+    X(double, platformerSpeed2912, 2912, 0) \
     X(bool, isPlatformer, 2928, 0) \
     X(int, stateNoAutoJump, 2932, 0) \
     X(int, stateDartSlide, 2936, 0) \
