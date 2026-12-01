@@ -108,6 +108,22 @@ struct SimPlayer {
     float slopeVelocity = 0.f;           // +2484
     bool maybeUpsideDownSlope = false;   // +2488
     float slopeAngleRadians = 0.f;       // +1688
+    double slopeRotation = 0.0;          // +2352 m_slopeRotation (radians, signed)
+    double slopeSpeed2360 = 0.0;         // +2360 slope rise per step (h / (w / speed))
+    double slopeSnapY = 0.0;             // +2368 last snap y on a slope
+    double slopeSnapY2 = 0.0;            // +2376 (sideways version)
+    int lastSlopeUid = 0;                // +1672
+    int currentSlopeId = 0;              // +1656 slope we are on
+    int preSlopeId = 0;                  // +1648
+    int slopeObjectId = 0;               // +1512 slope we landed on (moving-slope checks)
+    float slopeAngle1528 = 0.f;          // +1528
+    bool slopeCeiling2387 = false;       // +2387 the slope we are on is ceiling-type
+    bool slopeClampLow2384 = false;      // +2384
+    bool slopeClampTop2385 = false;      // +2385
+    bool flag1641 = false;               // +1641
+    double slopeStartYVel = 0.0;         // +1384
+    double lastSlopeLeaveTime = 0.0;     // +2896
+    std::vector<int> slopeContacts;      // +1760 map (uid -> object), insertion order
     bool currentSlopeFlag1305 = false;   // current slope object (+1656) byte +1305
 
     // ---- platformer -------------------------------------------------------------
@@ -219,7 +235,7 @@ struct SimPlayer {
     void updateCollideLeft(float x, int objectId);  // 0x140394200
     void updateCollideRight(float x, int objectId); // 0x1403942A0
     void updateMove(float dt);           // 0x14038A0C0 (platformer)
-    void stopDashing();                  // 0x140396650
+    void stopDashing();                  // 0x140396650 ported
     void flipGravity(bool flip, bool noEffects); // 0x14039A1D0 ported
     void hitGroundNoJump(bool notFlipped);       // 0x14039BED0 ported
     void toggleFlyMode(bool enable, bool noEffects); // 0x14039A4F0 ported
@@ -231,23 +247,37 @@ struct SimPlayer {
     void toggleSwingMode(bool e, bool ne);  // 0x14039AB20 ported
     void togglePlayerScale(bool mini, bool noEffects); // 0x1403A0700 ported (0.6)
     void resetPlayerIcon();                 // 0x14039B2E0 ported (hitbox parts)
-    void copyAttributes(const SimPlayer& from); // sub_1403A04A0  TODO (placeholder: copies the physics state)
+    void copyAttributes(const SimPlayer& from); // sub_1403A04A0 ported
+    // GameObject::updateOrientedBox on the player: PlayerObject::getRealPosition 0x14039DC20 is the
+    // node position, getObjectRotation 0x1403A0670 is the node rotation (the cube's spin!), box
+    // offset 0 (dump). So rotated hazards are checked against the spinning cube.
+    OBB2D orientedBox() const;
+    // CCNode rotation in degrees (getRotation, vtable +344). The spin isn't simulated yet
+    // (updateRotation 0x140391020 pending); verify mode copies it from the game each step.
+    float rotation = 0.f;
+    void updateTimeMod(float speed, bool noEffects); // 0x1403A0D50 ported
     bool layerFlag12837 = false;            // play layer +12837 (skips the mini burst effect)
     // 0x1403919B0 collidedWithObject -> 0x140391A70 collidedWithObjectInternal (PlayerCollide.cpp).
     // rect == nullptr means "use the object's own rect" (GD passes an all-zero CCRect for that).
     bool collidedWithObject(float dt, SimObject* o, const Rect* rect, bool skipCheck);
-    void didHitHead();                   // 0x140393C30 TODO
-    void checkSnapJumpToObject(SimObject* o); // 0x140393CB0 TODO
+    bool preSlopeCollision(float dt, SimObject& o);                         // 0x14038F2E0
+    void collidedWithSlopeInternal(float dt, SimObject& o, bool forced);    // 0x14038F810
+    void postCollisionSlopes(bool movingLeft, bool movingRight);           // postCollision 214-363
+    void postCollisionSlopeMoved(float dt);                                 // postCollision 923-966
+    void didHitHead();                   // 0x140393C30 ported
+    void checkSnapJumpToObject(SimObject* o); // 0x140393CB0 ported
     void switchedToMode(int type);       // 0x14039BE30 ported
     void postCollision(float dt, bool isHalfTick); // 0x14038D580 (PostCollision.cpp)
     void boostPlayer(float yVel);        // 0x14039FEE0 ported
     void ringJump(SimObject* ring, bool skipCheck); // 0x140398C00 ported (custom/teleport/dash orbs TODO)
     void bumpPad(float bumpMod, ObjType type, bool noEffects, SimObject* pad); // PlayerObject::bumpPlayer 0x14039F6A0 ported
     void propellPlayer(float yVel, bool noEffects, ObjType type); // 0x14039F850 ported
-    void doReversePlayer(bool reverse);  // 0x140398510 TODO
+    void doReversePlayer(bool reverse);  // 0x140398510 ported
     bool reverseSync = false;            // +1378 m_reverseSync
     double dashAngle = 0.0;              // +1408 m_dashAngle
     int dashRingId = 0;                  // +1424 m_dashRing
+    int lastSnapObjId = 0;               // +2184 last block landed on (snap jumps)
+    double snapOffsetX = 0.0;            // +2104 player x - that block's x
     bool flag2992 = false;               // +2992
     void reversePlayer(SimObject* o);    // 0x140398430 ported
     void startDashing(SimObject* ring);  // 0x140395910 ported (angle arg of ccpForAngle assumed degrees->radians)
@@ -261,7 +291,7 @@ struct SimPlayer {
     // getObjectRect: +1160 * +764 by +1164 * +768, times +916/+920 (all from the live dump).
     Rect rect() const { return objectRect(hitMulW, hitMulH, hitW, hitH, false, false, 0.f, 0.f, x, y, rectMulW, rectMulH); }
     // Inner hitbox (vtable +1160, getObjectRect2 0x140197850): touching a block with this kills.
-    // Inner box = getObjectRect(k, k) with k = dword_140622AA0 (batch 12 asm). 0.3 until we know k.
+    // Inner box = getObjectRect(k, k), k = dword_140622AA0 = 0x3E99999A = 0.3f (confirmed, batch 13).
     Rect innerRect() const { return objectRect(hitMulW, hitMulH, hitW, hitH, false, false, 0.f, 0.f, x, y, 0.3f, 0.3f); }
     std::set<int> forceBlocksUsed;       // +2968 m_jumpPadRelated: force-block ids already applied this step
     void event(int id, int material = 0) { if (gameEvent) gameEvent(eventCtx, id, material); }
