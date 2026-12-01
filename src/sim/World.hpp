@@ -15,6 +15,9 @@ struct World {
     // ---- stepping --------------------------------------------------------------
     int tps = 240;                       // TPS Bypass (240..90000)
     double levelTime = 0.0;              // +968
+    // When >= 0, the next step uses this level time instead of adding 1/tps (verify mode: the
+    // game adds the real frame time, which is not exactly 1/240). step() resets it to -1.
+    double forcedLevelTime = -1.0;
     // One physics step in GD's order (GJBaseGameLayer::update 0x140237850, inner loop).
     void step(Input p1Input, Input p2Input = Input::None);
     // Extra inputs for the next step, applied in order after p1Input / p2Input (the game can
@@ -126,7 +129,7 @@ struct World {
     float pendingSpeed = 0.f;            // +1256 speed portal value, applied at the start of the next step
     bool pendingSpeedNoEffects = false;  // +1260
     std::map<std::pair<int,int>, bool> triggerActivated; // effect manager (+2384) map at +1368
-    void collidedWithSlope(SimPlayer& p, SimObject& o);   // case 0x19 (Slopes.cpp)
+    void collidedWithSlope(SimPlayer& p, SimObject& o);   // case 0x19 (Slope.cpp)
     void slopeBookkeeping(SimPlayer& p);                   // checkCollisions lines 137-153
     void addSlopeContact(SimPlayer& p, SimObject& o);      // player +1760 map
     float stepDt = 0.25f;                                  // dt of the current checkCollisions
