@@ -345,6 +345,24 @@ int main() {
         if (hitA || !hitB) { std::puts("  FAIL"); ++fails; }
     }
 
+    // 18) The cube spins half a turn per jump and lands square.
+    {
+        World w; SimPlayer& p = w.p1; hook(w, p);
+        p.y = 105.f; p.isOnGround = p.isOnGround2 = true;
+        press(); step(w, p, dt); release();
+        float apexRot = 0.f, prevY = p.y; bool apex = false;
+        int t = 0;
+        for (; t < 400; ++t) {
+            step(w, p, dt);
+            if (!apex && p.y < prevY) { apex = true; apexRot = p.rotation; }
+            prevY = p.y;
+            if (p.isOnGround && t > 5) break;
+        }
+        step(w, p, dt);
+        std::printf("spin: %.1f degrees at the top, %.1f after landing (speed %.2f deg/s)\n", apexRot, p.rotation, 180.0 / 0.43333334);
+        if (!(apexRot > 60.f && apexRot < 120.f) || std::fmod(p.rotation, 90.f) != 0.f) { std::puts("  FAIL"); ++fails; }
+    }
+
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails;
 }
