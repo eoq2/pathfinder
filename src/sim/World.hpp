@@ -4,6 +4,8 @@
 #include "ObjPhysics.hpp"
 #include <vector>
 #include <map>
+#include <unordered_map>
+#include <algorithm>
 
 namespace pf {
 
@@ -15,6 +17,9 @@ struct World {
     double levelTime = 0.0;              // +968
     // One physics step in GD's order (GJBaseGameLayer::update 0x140237850, inner loop).
     void step(Input p1Input, Input p2Input = Input::None);
+    // Extra inputs for the next step, applied in order after p1Input / p2Input (the game can
+    // process a press and a release in the same step). step() empties them.
+    std::vector<Input> queuedP1, queuedP2;
 
     SimPlayer p1, p2;
     bool isDual = false;                 // +1058 m_gameState.m_isDualMode
@@ -75,8 +80,29 @@ struct World {
     }
     SimObject* findObject(int uniqueId) {
         if (uniqueId == 0) return nullptr;
+        if (!uidIndex.empty()) {
+            auto it = uidIndex.find(uniqueId);
+            return it == uidIndex.end() ? nullptr : &objects[it->second];
+        }
         for (SimObject& o : objects) if (o.uniqueId == uniqueId) return &o;
         return nullptr;
+    }
+    // ---- loaded levels ------------------------------------------------------------
+    // The game's collision grid (+13744 sections, +13912 counts): sections[x][y] = object
+    // indices in the game's order. Empty = small test worlds, gathered by position instead.
+    std::vector<std::vector<std::vector<int>>> sections;
+    std::vector<int> extraCheck;         // +13792 (count +13816): checked every step after the grid
+    std::unordered_map<int, int> uidIndex; // unique id -> index in objects
+    // The game sorts a section by unique id (comparator 0x140205210) before using it.
+    void sortSections() {
+        for (auto& col : sections)
+            for (auto& sec : col)
+                std::sort(sec.begin(), sec.end(),
+                          [this](int a, int b) { return objects[a].uniqueId < objects[b].uniqueId; });
+    }
+    void indexObjects() {
+        uidIndex.clear();
+        for (int i = 0; i < (int)objects.size(); ++i) uidIndex[objects[i].uniqueId] = i;
     }
     bool isHalfTick = false;             // +14232
     void destroyObject(SimObject& o);    // GJBaseGameLayer::destroyObject 0x140216090 (breakable blocks)
@@ -95,9 +121,15 @@ struct World {
     void togglePlayerScale(SimPlayer& p, bool mini, bool noEffects);
     void playerTouchedTrigger(SimPlayer& p, SimObject& o);
     void toggleDualMode(SimObject* portal, bool dual, SimPlayer* touching, bool noReset = false);
-    void triggerObject(SimObject& o, int playerUid);   // EffectGameObject::triggerObject (vtable +1128) TODO
+    void activatePlayerControlTrigger(SimObject& o);   // 0x1402174E0
+    void triggerObject(SimObject& o, int playerUid);   // EffectGameObject::triggerObject 0x1404A5F30 (player parts)
+    float pendingSpeed = 0.f;            // +1256 speed portal value, applied at the start of the next step
+    bool pendingSpeedNoEffects = false;  // +1260
     std::map<std::pair<int,int>, bool> triggerActivated; // effect manager (+2384) map at +1368
-    void collidedWithSlope(SimPlayer& p, SimObject& o);
+    void collidedWithSlope(SimPlayer& p, SimObject& o);   // case 0x19 (Slopes.cpp)
+    void slopeBookkeeping(SimPlayer& p);                   // checkCollisions lines 137-153
+    void addSlopeContact(SimPlayer& p, SimObject& o);      // player +1760 map
+    float stepDt = 0.25f;                                  // dt of the current checkCollisions
     void teleportPlayer(SimObject& o, SimPlayer& p);
     unsigned long long teleportRand = 0; // qword_1406C2EF8: separate 64-bit LCG used for random teleport exits
     void calculateForceToTarget(SimObject& o, SimPlayer& p, float& fx, float& fy);
