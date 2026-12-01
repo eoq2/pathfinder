@@ -5,7 +5,7 @@
   },
   "id": "djnik.pathfinder",
   "name": "Pathfinder",
-  "version": "v0.2.4",
+  "version": "v0.2.5",
   "developer": "djnik",
   "description": "Finds a full set of inputs for a level using its own copy of GD's physics."
 }
