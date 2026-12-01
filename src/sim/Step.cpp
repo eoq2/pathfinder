@@ -66,8 +66,8 @@ void World::step(Input p1Input, Input p2Input) {
     // Lines 531-545: the spin (the player's rotated hitbox turns with it), then +2552 = position.
     p1.prevRotation = p1.rotation;
     p2.prevRotation = p2.rotation;
-    p1.updateRotation((float)dtSec);
-    if (isDual) p2.updateRotation((float)dtSec);
+    p1.updateRotation(dt60);                          // the game passes the step's dt in 60ths
+    if (isDual) p2.updateRotation(dt60);
     p1.prevPosX = p1.x; p1.prevPosY = p1.y;
     if (isDual) { p2.prevPosX = p2.x; p2.prevPosY = p2.y; }
     prevMaxPortalY = getMaxPortalY();                 // line 594-595 (+1892)
