@@ -23,7 +23,8 @@ void World::step(Input p1Input, Input p2Input) {
     const double dtSec = 1.0 / (double)tps;          // v27 (min(timeWarp,1) = 1 for now)
     const float dt60 = (float)(dtSec * 60.0);         // v26: 0.25 at 240 TPS
 
-    levelTime = dtSec + levelTime;                    // line 337
+    levelTime = forcedLevelTime >= 0.0 ? forcedLevelTime : dtSec + levelTime;   // line 337
+    forcedLevelTime = -1.0;
     p1.totalTime = levelTime;                         // lines 354-355
     p2.totalTime = levelTime;
     stepCounter += 2;                                 // processCommands: +992 += 2 (full step)
@@ -61,7 +62,14 @@ void World::step(Input p1Input, Input p2Input) {
         p2.update(dt60);
         if (!p2.isLocked) checkCollisions(p2, dt60, ignoreDamage);
     }
-    // checkSpawnObjects, updateRotation (visual for now)
+    // checkSpawnObjects (triggers)  TODO
+    // Lines 531-545: the spin (the player's rotated hitbox turns with it), then +2552 = position.
+    p1.prevRotation = p1.rotation;
+    p2.prevRotation = p2.rotation;
+    p1.updateRotation((float)dtSec);
+    if (isDual) p2.updateRotation((float)dtSec);
+    p1.prevPosX = p1.x; p1.prevPosY = p1.y;
+    if (isDual) { p2.prevPosX = p2.x; p2.prevPosY = p2.y; }
     prevMaxPortalY = getMaxPortalY();                 // line 594-595 (+1892)
 }
 
