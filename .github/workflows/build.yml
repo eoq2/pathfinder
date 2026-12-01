@@ -14,6 +14,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check for names Windows headers turn into macros (far, near, ...)
         run: |
+          shopt -s nullglob
           for f in src/sim/*.cpp src/export/*.cpp; do
             g++ -std=c++20 -fsyntax-only -Isrc -include tests/win_macros.h "$f"
           done
@@ -35,6 +36,10 @@ jobs:
         uses: geode-sdk/build-geode-mod@main
         with:
           combine: true
+          # The compile cache (sccache) download sometimes fails on GitHub's side and stops the
+          # whole build. Building without it is a little slower but always works.
+          ccache-variant: ''
+
 
   package:
     name: Package builds
