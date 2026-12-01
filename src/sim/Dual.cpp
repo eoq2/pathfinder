@@ -6,19 +6,58 @@
 // with their address; the visual parts (icons, particles, streaks, colours) are left out.
 #include "World.hpp"
 #include <cmath>
+#include <cstring>
 
 namespace pf {
 
-// sub_1403A04A0 (TODO, batch 13): the player taking over the other one's state. Placeholder:
-// copy the physics state and keep who we are.
+// PlayerObject::copyAttributes  sub_1403A04A0 (batch 13): this player takes over `from`.
 void SimPlayer::copyAttributes(const SimPlayer& from) {
-    World* w = world; const int idx = playerIndex, uid = uniqueId;
-    auto r = rng; auto rc = rngCtx; auto ge = gameEvent; auto ec = eventCtx;
-    const bool f2728 = flag2728;
-    *this = from;
-    world = w; playerIndex = idx; uniqueId = uid;
-    rng = r; rngCtx = rc; gameEvent = ge; eventCtx = ec;
-    flag2728 = f2728;
+    flag2017 = true;                                       // +2017: flips don't halve the velocity
+    totalTime = from.totalTime;                            // self[340] = +2720
+    x = from.x; y = from.y;                                // +2704 and setPosition(from.getPosition())
+    prevPosX = from.prevPosX; prevPosY = from.prevPosY;    // self[319] = +2552
+    flipGravity(from.isUpsideDown, true);                  // sub_14039A1D0
+    doReversePlayer(from.isGoingLeft);                     // sub_140398510
+    toggleFlyMode(from.isShip, false);                     // sub_14039A4F0
+    toggleBirdMode(from.isBird, false);                    // sub_14039A820
+    toggleRollMode(from.isBall, false);                    // sub_14039B570
+    toggleDartMode(from.isDart, false);                    // sub_14039AF90
+    toggleRobotMode(from.isRobot, false);                  // sub_14039B6F0
+    toggleSpiderMode(from.isSpider, false);                // sub_14039BA70
+    toggleSwingMode(from.isSwing, false);                  // sub_14039AB20
+    updateTimeMod(from.playerSpeed, false);                // sub_1403A0D50 (args hidden: assumed from's speed)
+    togglePlayerScale(from.vehicleSize != 1.0f, false);    // sub_1403A0700
+    setYVelocity(from.yVelocity, 0);                       // sub_140388D10
+    flag2017 = false;
+    jumpBuffered = from.jumpBuffered;                      // +2437
+    stateRingJump = from.stateRingJump;                    // +2438
+}
+
+// PlayerObject::updateTimeMod  0x1403A0D50 (batch 14): every speed has its own jump strength,
+// gravity and x speed multiplier (+1984 / +1992 / +1976). 1.3 and 1.6 share theirs.
+static double bitsToDouble(unsigned long long b) { double d; std::memcpy(&d, &b, 8); return d; }
+void SimPlayer::updateTimeMod(float speed, bool /*noEffects*/) {
+    // (the speed-change particle effect at the start is visual)
+    playerSpeed = speed;                                           // +2548
+    unsigned long long xs = 0x4017147B60000000ULL;                 // 5.7700018882751465
+    if (speed == 0.9f) {
+        jumpVelocity = bitsToDouble(0x40265C2D20000000ULL);        // 11.180031776428223
+        gravity = bitsToDouble(0x3FEEA99100000000ULL);             // 0.9581990242004395
+    } else if (speed == 0.7f) {
+        jumpVelocity = bitsToDouble(0x40253D74D594F26BULL);        // 10.620032
+        gravity = bitsToDouble(0x3FEE161C36976BC2ULL);             // 0.940199
+        xs = 0x4017EB85A4F00EF1ULL;                                // 5.980002
+    } else if (speed == 1.1f) {
+        jumpVelocity = bitsToDouble(0x4026D70E6F2E8C05ULL);        // 11.420032
+        gravity = bitsToDouble(0x3FEEA15FCC1871E7ULL);             // 0.957199
+        xs = 0x40177AE1CDE5D181ULL;                                // 5.870002
+    } else if (speed == 1.3f || speed == 1.6f) {
+        jumpVelocity = bitsToDouble(0x402675C6C11A1123ULL);        // 11.230032
+        gravity = bitsToDouble(0x3FEEC22467BE553BULL);             // 0.961199
+        xs = 0x401800008637BD06ULL;                                // 6.000002
+    }
+    speedMultiplier = bitsToDouble(xs);                            // +1976
+    // updateRobotAnimationSpeed / ball rotation / trail: visual
 }
 
 // ---- GJBaseGameLayer::toggleDualMode  0x1402168D0 ---------------------------------
@@ -33,13 +72,13 @@ void World::toggleDualMode(SimObject* portal, bool dual, SimPlayer* touching, bo
     if (isDual) {
         // vtable +1120 / +488 / sub_140388670: put player 2 into the scene (visual)
         SimPlayer& b = p2;
-        b.copyAttributes(p1);                                     // sub_1403A04A0(p2)  TODO
+        b.copyAttributes(p1);                                     // sub_1403A04A0
         // flag2144 on: both players fall the same way; off: player 2 is mirrored.
         if (flag2144) { b.flipGravity(p1.isUpsideDown, true);  b.setYVelocity(p1.yVelocity, 0); }
         else          { b.flipGravity(!p1.isUpsideDown, true); b.setYVelocity(-p1.yVelocity, 0); }
         b.isOnGround = false;                                     // +2497
         b.isOnGround2 = false;                                    // +2572
-        // sub_14038B440(p2, p1[+1835] == 0)  TODO
+        // sub_14038B440(p2, ...) = show/hide the player (+1835): visual
         // if (b.isDart) sub_1403A0680(p2)     TODO (wave trail?)
         if (levelSetting340) {                                    // two-player levels: p2 starts released
             // +3000 map[1] = 0 (button 1 held state)  TODO
@@ -49,9 +88,7 @@ void World::toggleDualMode(SimObject* portal, bool dual, SimPlayer* touching, bo
                 if (b.isDashing) b.stopDashing();                 // sub_140396650
             }
         }
-        if (!flag12444 && !noReset) {
-            // sub_140397B70(p1), sub_140397B70(p2)  TODO
-        }
+        (void)noReset; // !flag12444 && !noReset: sub_140397B70(p1/p2) spawn the portal flash: visual
         if (portal) dualPortal = portal;                          // +1032
         if (portal) playerWillSwitchMode(touching ? *touching : p1, *portal); // sub_140212EF0(layer, a4, portal)
         return;
@@ -62,7 +99,7 @@ void World::toggleDualMode(SimObject* portal, bool dual, SimPlayer* touching, bo
     // If player 2 touched it, player 1 takes over player 2's state:
     if (touching && touching->uniqueId == p2.uniqueId) {
         if (!flag12444) { /* sub_140216E80(layer, p1, p1)  TODO */ }
-        p1.copyAttributes(p2);                                    // sub_1403A04A0(p1, p2)  TODO
+        p1.copyAttributes(p2);                                    // sub_1403A04A0(p1, p2)
     } else if (touching && !flag12444) {
         // sub_140216E80(layer, p2, p1)  TODO
     }
@@ -115,14 +152,14 @@ void World::teleportPlayer(SimObject& o, SimPlayer& p) {
     default: break;
     }
 
-    if (id != 3022) {                                             // sub_1401993B0 + vtable +1368
+    if (id != 3022) {                                             // playShineEffect (visual) + vtable +1368
         o.activatedMask |= (1u << p.playerIndex);
         o.activatedByPlayer = true;
     }
     if (target) {
         p.lastPortalX = target->x; p.lastPortalY = target->y;     // +2560 = exit position
         p.lastActivatedPortal = target->uniqueId;                 // +2688
-        target->activatedMask |= (1u << p.playerIndex);           // sub_1401993B0(target)
+        // playShineEffect(target): visual
         // sub_14038B5E0(p)  TODO;  wave: sub_1403A0680(p)  TODO
         // (no-effects off: the teleport flash, visual)
     }
@@ -175,7 +212,76 @@ void World::playerTouchedTrigger(SimPlayer& p, SimObject& o) {
     // vtable +1320 (visual)
 }
 
-// EffectGameObject::triggerObject 0x1404A5F30 - batch 13.  Speed portals live here.
-void World::triggerObject(SimObject&, int) {}
+// ---- EffectGameObject::triggerObject  0x1404A5F30 (batch 13) -----------------------
+// (object, layer, player uid, remap keys). Only the parts that move the player are here;
+// everything else (colours, groups, spawn, move, ...) comes with the trigger batches.
+void World::triggerObject(SimObject& o, int playerUid) {
+    switch (o.objectId) {
+    // Speed portals (LABEL_92): the speed waits in layer +1256 and is given to the players
+    // at the start of the next step (GJBaseGameLayer::update lines 387-395).
+    case 200: case 201: case 202: case 203: case 1334: {
+        float speed = 0.9f;                                    // 201 normal   (0x3F666666)
+        if (o.objectId == 200) speed = 0.7f;                   // slow         (0x3F333333)
+        else if (o.objectId == 202) speed = 1.1f;              // fast         (0x3F8CCCCD)
+        else if (o.objectId == 203) speed = 1.3f;              // faster       (0x3FA66666)
+        else if (o.objectId == 1334) speed = 1.6f;             // fastest      (0x3FCCCCCD)
+        pendingSpeed = speed;                                  // +1256
+        pendingSpeedNoEffects = o.noEffects;                   // +1260
+        // playShineEffect (sub_1401993B0): visual
+        // vtable +1080 addToSpeedObjects(o): the time-for-position table (visual/progress)
+        break;
+    }
+    // Gravity trigger: player gravity multiplier (+2948) = +1752.
+    case 2066:
+        if (o.trigPlayerTouching1702) {
+            if (playerUid == p1.uniqueId) p1.gravityMod = o.gravityValue1752;
+            else if (playerUid == p2.uniqueId) p2.gravityMod = o.gravityValue1752;
+        } else {
+            if (!o.trigPlayer2Only1701) p1.gravityMod = o.gravityValue1752;
+            if (!o.trigPlayer1Only1700) p2.gravityMod = o.gravityValue1752;
+        }
+        break;
+    case 3022:                                                 // teleport trigger
+        teleportPlayer(o, p1);                                 // sub_14020FDB0(layer, o, null -> player 1)
+        break;
+    case 1932: activatePlayerControlTrigger(o); break;         // 0x1402174E0
+    // 1917 reverse (vtable +1240),
+    // 1912 random (own LCG qword_1406C2E90), 3608 spawn particle (calls CRT rand() 3 times!) ...  TODO
+    default:
+        break;
+    }
+}
+
+// ---- GJBaseGameLayer::activatePlayerControlTrigger  0x1402174E0 --------------------
+// P1 (+1700) / P2 (+1701) options pick the players; neither = both.
+static void playerControl(SimPlayer& p, const SimObject& o, bool platformerLevel) {
+    if (o.pcStopJump) {
+        // +3016 == 0: button-1 held state = 0  (input bookkeeping)
+        if (!p.controlsDisabled) {
+            p.jumpBuffered = false; p.stateRingJump = false;       // *(WORD*)+2437 = 0
+            p.releasedSinceJump = true;                            // +2460
+            if (p.isDashing) p.stopDashing();
+        }
+    }
+    if (platformerLevel && o.pcStopMove) {
+        p.releaseButton(Button::Left);
+        p.releaseButton(Button::Right);
+        if (!p.controlsDisabled) {
+            p.holdingLeft = false;                                 // +2817
+            if (p.platformerXVelocity < 0.0) p.isMoving = false;   // +2904
+            p.holdingRight = false;                                // +2816
+            if (p.platformerXVelocity > 0.0) p.isMoving = false;
+        }
+    }
+    if (o.pcStopRot) { p.isRotating = false; p.rotateSpeed = 0.f; }  // +1832/+1640/+1824
+    if (o.pcStopSlide) { p.boostActive = false; p.affectedByForces = false; }   // +2386 / +2964
+}
+
+void World::activatePlayerControlTrigger(SimObject& o) {
+    bool doP1 = o.trigPlayer1Only1700, doP2 = o.trigPlayer2Only1701;
+    if (!doP1 && !doP2) { doP1 = true; doP2 = true; }
+    if (doP1) playerControl(p1, o, isPlatformerLevel);
+    if (doP2) playerControl(p2, o, isPlatformerLevel);
+}
 
 } // namespace pf
