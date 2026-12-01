@@ -1,17 +1,13 @@
-// Rotation.cpp - the cube's spin (batch 18). It matters for physics because the player's
-// rotated hitbox (used against rotated objects) turns with it.
-//   PlayerObject::runNormalRotation        0x14038D220
+// Rotation.cpp - the cube's spin. It matters for physics because the player's rotated hitbox
+// (used against rotated objects) turns with it. Ported from the full assembly (GeometryDash_exe.asm):
+//   PlayerObject::runNormalRotation        0x14038D220 (every caller passes speed 1.0)
 //   PlayerObject::convertToClosestRotation 0x14038D100
 //   PlayerObject::updateRotation(dt)       0x140391020
 //   PlayerObject::updateRotation(dt, rot)  0x140391260
-// Pseudocode: docs/re/pseudo/batch18.txt. Guesses (numbers the pseudocode hides), to confirm
-// with the asm of 0x140391020 / 0x140391260 and the pseudocode of 0x140071EF0:
-//   - the spin step is rotation += rotateSpeed * dt (dt in seconds);
-//   - the speed passed to runNormalRotation is 1.0;
-//   - convertToClosestRotation starts from 0 (so it returns the nearest multiple of 90);
-//   - updateRotation(dt, target) jumps straight to the target (it eases with slerpAngle
-//     0x140071EF0, ported below, but with arguments the pseudocode hides).
-// Ship / UFO / wave / swing (updateShipRotation 0x140390C40) and ball rotation are not ported.
+//   slerpAngle                             0x140071EF0
+// Constants: 0.5, 1.0, 60.0, 0.017453292 (deg->rad), 57.29578 (rad->deg), 0.175, 3.0,
+// 57.29577951308232, 80.0, +-0.25.
+// Ship / UFO / wave / swing (updateShipRotation 0x140390C40) are not ported yet.
 #include "World.hpp"
 #include <cmath>
 
@@ -41,9 +37,7 @@ float SimPlayer::convertToClosestRotation(float start) {
     return std::fabs(cur - v4) > std::fabs(cur - v2) ? v2 : v4;
 }
 
-// sub_140071EF0: eases between two angles (radians) by t, the shortest way round
-// (a quaternion-style slerp of the half angles). Exact; how updateRotation calls it is not
-// known yet (its arguments are hidden), so rotateTowards still snaps.
+// sub_140071EF0: eases between two angles (radians) by t, the shortest way round.
 float slerpAngle(float a1, float a2, float a3) {
     const float v3 = a1 * 0.5f;
     const float v6 = std::cos(a1 * 0.5f);
@@ -65,29 +59,47 @@ float slerpAngle(float a1, float a2, float a3) {
     return (float)(v15 + v15);
 }
 
-void SimPlayer::rotateTowards(float /*dtSec*/, float target) {
+// updateRotation(dt, rotation) 0x140391260: ease towards targetDeg.
+void SimPlayer::rotateTowards(float dt, float targetDeg) {
     if (isDashing) return;
-    rotation = target;                                                 // GUESS (sub_140071EF0)
+    const float targetRad = targetDeg * 0.017453292f;
+    const float curRad = rotation * 0.017453292f;
+    float f = playerSpeed * 0.175f;
+    if (isShip) f = f * 0.5f;
+    else if (!isBird && !isDart && !isSwing && !isBall && isOnGround2 && !isOnSlope && !wasOnSlope)
+        f = f * 3.0f;                                            // settling on the ground: 3x faster
+    f = f * dt;
+    const float t = dt < f ? dt : f;                             // minss
+    float r = slerpAngle(curRad, targetRad, t) * 57.29578f;
+    if (isPlatformer && (isShip || isBird || isDart || isSwing) && isOnSlope && reverseRelated > 0) r = targetDeg;
+    rotation = r;                                                // setRotation (vtable +336)
 }
 
-void SimPlayer::updateRotation(float dtSec) {
+// updateRotation(dt) 0x140391020, dt in 60ths of a second (0.25 per step at 240 TPS).
+void SimPlayer::updateRotation(float dt) {
     if (isLocked || isDashing) return;
     if (!isBall) {
-        const bool vehicle = isShip || isBird || isDart || isSwing;
-        const bool falling = isUpsideDown ? yVelocity > 0.25 : yVelocity < -0.25;
         if (isOnSlope) {
-            rotateTowards(dtSec, convertToClosestRotation(0.f));
-        } else if (vehicle) {
+            float r = convertToClosestRotation((float)(slopeRotation * 57.29577951308232));
+            if (isPlatformer && platformerSpeed2912 > 80.0 && (platformerMovingLeft || platformerMovingRight)) r = 0.0f;
+            rotateTowards(dt, r);
+        } else if (isShip || isBird || isDart || isSwing) {
             // updateShipRotation 0x140390C40  TODO (other modes)
-        } else if (!isOnGround2 || falling || wasOnSlope) {
-            if ((isRobot || isSpider) && !wasOnSlope) rotateTowards(dtSec, convertToClosestRotation(0.f));
-        } else if (!isPlatformer || !isRotating) {
-            // On the ground: stop spinning and settle on the nearest quarter turn.
-            isRotating = false; flag1640 = false; rotateSpeed = 0.f;
-            rotateTowards(dtSec, convertToClosestRotation(0.f));
+        } else {
+            const bool falling = isUpsideDown ? yVelocity > 0.25 : -0.25 > yVelocity;
+            if (!isOnGround2 || falling || wasOnSlope) {
+                if ((isRobot || isSpider) && !wasOnSlope) rotateTowards(dt * 0.5f, 0.0f);
+            } else if (!isPlatformer || !isRotating) {
+                isRotating = false; flag1640 = false; rotateSpeed = 0.f;   // WORD +1832, +1640, +1824
+                rotateTowards(dt, convertToClosestRotation(0.0f));
+            }
         }
     }
-    if (rotateSpeed != 0.0f) rotation = rotation + rotateSpeed * dtSec;   // GUESS (hidden math)
+    if (rotateSpeed != 0.0f) {
+        float k = 1.0f;
+        if (flag1640 && isBall) k = spinMul1828;
+        rotation = rotation + (float)((float)((float)(dt / 60.0f) * rotateSpeed) * k);
+    }
 }
 
 } // namespace pf
