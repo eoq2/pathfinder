@@ -1,4 +1,4 @@
-// Slopes.cpp - slopes (batch 14).
+// Slope.cpp - slopes (batch 14).
 //   PlayerObject::preSlopeCollision         0x14038F2E0
 //   PlayerObject::collidedWithSlopeInternal 0x14038F810
 //   PlayerObject::postCollision, slope parts (lines 219-363 and 923-966)
@@ -433,7 +433,10 @@ void SimPlayer::postCollisionSlopes(bool movingLeft, bool movingRight) {
             if (v != iv) v = std::round((v - iv) * 1000.0) / 1000.0 + iv;
             yVelocity = v;
             isOnGround = false;
-            // rotation reset: visual
+            if (!isLocked && !isDashing) {                          // lines 345-353
+                isRotating = false; flag1640 = false; rotateSpeed = 0.f;
+                if (!isBall) runNormalRotation(false, 1.0f);          // (ball: runBallRotation, not ported)
+            }
         }
     }
     // LABEL_69: platformer slide state (+2848/+2841/+2907)  TODO with platformer
