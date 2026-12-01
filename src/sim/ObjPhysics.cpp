@@ -41,8 +41,10 @@ void World::collisionCheckObjects(SimPlayer& p, std::vector<SimObject*>& objects
         } else if (!playerCircleCollision(p, *o)) {
             continue;
         }
-        if (o->hasOrientedBox /* && (!flag3504_463 || radius <= 0) */) {
-            // TODO: separating-axis test both ways (sub_14006E130 on both oriented boxes).
+        // Rotated objects: both boxes must overlap each other (lines 245-251).
+        if (o->hasOrientedBox && (!circleDistanceMode463 || o->radius <= 0.f)) {
+            const OBB2D ob = o->orientedBox(), pb = p.orientedBox();
+            if (!(ob.overlaps1Way(pb) && pb.overlaps1Way(ob))) continue;
         }
         // Player filter (+828 vs object +1256/+1792).
         if (!(activePlayerFilter == 0 || o->playerFilter1256 != 1 || o->playerFilterId == 0 ||
@@ -122,7 +124,7 @@ void World::collisionCheckObjects(SimPlayer& p, std::vector<SimObject*>& objects
             p2.flag2728 = true;
             toggleDualMode(o, true, &p);                             // 0x1402168D0
             p2.flag2728 = false;
-            finishPortal();                                          // sub_1401993B0 + vtable +1320
+            finishPortal();                                          // (playShineEffect is visual) + vtable +1320
             break;
         case ObjType::SoloPortal:                                    // case 0x18
             if (!canBeActivatedByPlayer(p, *o)) break;
@@ -365,7 +367,58 @@ bool World::playerCircleCollision(SimPlayer& p, SimObject& o) {
 
 // ---- stubs, named after the GD function each waits for ---------------------
 void World::togglePlayerScale(SimPlayer& p, bool mini, bool ne) { p.togglePlayerScale(mini, ne); } // 0x1403A0700
-void World::collidedWithSlope(SimPlayer&, SimObject&) {}               // 0x14038F810
 void World::calculateForceToTarget(SimObject&, SimPlayer&, float& fx, float& fy) { fx = fy = 0.f; } // 0x1404C1EC0
+
+} // namespace pf
+
+namespace pf {
+
+// ---- OBB2D -----------------------------------------------------------------------------
+// OBB2D::calculateWithCenter 0x14006DA80 (+ computeAxes, inlined). The two scale factors
+// are hidden in the pseudocode: half the width/height for the edges, and 1 / |axis|^2 for the
+// axes (assumed computed in float; to confirm with the asm).
+void OBB2D::calculateWithCenter(float centerX, float centerY, float width, float height, float angle) {
+    const float s = std::sin(angle), c = std::cos(angle);
+    const float hw = width * 0.5f, hh = height * 0.5f;
+    const float Xx = c * hw, Xy = s * hw;               // v16 = (cos, sin) * w/2
+    const float Yx = -s * hh, Yy = c * hh;              // v13 = (-sin, cos) * h/2
+    cx[0] = (float)(centerX - Xx) - Yx; cy[0] = (float)(centerY - Xy) - Yy;   // +320
+    cx[1] = (float)(centerX + Xx) - Yx; cy[1] = (float)(centerY + Xy) - Yy;   // +328
+    cx[2] = (float)(centerX + Xx) + Yx; cy[2] = (float)(centerY + Xy) + Yy;   // +336
+    cx[3] = (float)(centerX - Xx) + Yx; cy[3] = (float)(centerY - Xy) + Yy;   // +344
+    for (int a = 0; a < 2; ++a) {
+        const int k = a == 0 ? 1 : 3;                     // axis 0 = c1 - c0, axis 1 = c3 - c0
+        float x = cx[k] - cx[0], y = cy[k] - cy[0];
+        const float inv = 1.0f / (float)((float)(x * x) + (float)(y * y));
+        x = x * inv; y = y * inv;
+        ax[a] = x; ay[a] = y;
+        origin[a] = (double)((float)(cy[0] * y) + (float)(cx[0] * x));   // +416 / +424
+    }
+    // (orderCorners 0x14006DDA0 then sorts a copy of the corners: not used by the overlap test)
+}
+
+bool OBB2D::overlaps1Way(const OBB2D& o) const {
+    for (int a = 0; a < 2; ++a) {
+        const float x = ax[a], y = ay[a];
+        double lo = (double)((float)(x * o.cx[0]) + (float)(y * o.cy[0]));
+        double hi = lo;
+        for (int k = 1; k < 4; ++k) {
+            const double t = (double)((float)(y * o.cy[k]) + (float)(x * o.cx[k]));
+            if (lo <= t) hi = std::fmax(t, hi);
+            else lo = t;
+        }
+        if (lo > origin[a] + 1.0 || origin[a] > hi) return false;
+    }
+    return true;
+}
+
+OBB2D SimObject::orientedBox() const {
+    OBB2D b;
+    const float w = (float)((float)(rectMulW * width) * scaleX);    // mulss order from the asm
+    const float h = (float)((float)(rectMulH * height) * scaleY);
+    const float angle = -rotation * 0.017453292f;
+    b.calculateWithCenter(x + offX, y + offY, w, h, angle);
+    return b;
+}
 
 } // namespace pf
