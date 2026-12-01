@@ -8,7 +8,7 @@
 //   - the block we stand on moves away (falling platforms): snap back onto it (830-918)
 //   - platforms moving up fast launch the player (967-1013)
 //   - end-of-step bookkeeping (1093-1164)
-//   - slopes (214-363, 923-966): Slopes.cpp
+//   - slopes (214-363, 923-966): Slope.cpp
 // Not ported yet: platformer side squeeze and carry (569-828, 1015-1091).
 #include "World.hpp"
 #include <cmath>
@@ -24,7 +24,7 @@ void SimPlayer::postCollision(float dt, bool isHalfTick) {
     if (standing) isOnIce = standing->iceFlag1305;
     bool movingLeft = holdingLeft, movingRight = holdingRight;     // v4 / v5
     if (movingLeft && movingRight) { if (leftPressedFirst) movingRight = false; else movingLeft = false; }
-    postCollisionSlopes(movingLeft, movingRight);                  // lines 214-363 (Slopes.cpp)
+    postCollisionSlopes(movingLeft, movingRight);                  // lines 214-363 (Slope.cpp)
 
     float nudge = 5.0f;                                            // v12
 
@@ -118,7 +118,7 @@ void SimPlayer::postCollision(float dt, bool isHalfTick) {
         }
     }
     (void)dtUsed;
-    postCollisionSlopeMoved(dt);                                   // lines 923-966 (Slopes.cpp)
+    postCollisionSlopeMoved(dt);                                   // lines 923-966 (Slope.cpp)
 
     // ---- launched by a platform moving up (lines 967-1013) ------------------------
     if (platformVel1592 != 0.0 && stateBoostX <= 0) {
@@ -155,6 +155,7 @@ void SimPlayer::postCollision(float dt, bool isHalfTick) {
     if (!carried) platformerCarry2864 = 0.0;
     if (isOnGround2) flag2832 = false;
     if (!isOnSlope && !wasOnSlope) {
+        lastSlopeUid = 0;                                          // line 1116
         // events 76/77/78 when falling speed crosses 2 / 7 / 14 (event triggers only)
         const int s = isUpsideDown ? 1 : -1;
         if ((double)s * yVelocity > 2.0 && (double)s * fallSpeed < 2.0) event(76);
