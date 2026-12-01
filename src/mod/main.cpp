@@ -6,10 +6,13 @@
 //  - "[trace]" lines: player 1 after every physics step for the first 10 s of each attempt, plus
 //    every press/release. tests/replay.cpp replays them in the simulator and reports the first
 //    step where the two disagree.
+//  - "[verify]" lines (Verify.cpp): the simulator runs beside the game on the real level and
+//    the first difference is logged.
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
+#include "Verify.hpp"
 #include <cstring>
 
 using namespace geode::prelude;
@@ -98,6 +101,7 @@ bool pfIsPlayer1(PlayerObject* p) {   // not "isPlayer1": PlayerObject has its o
 class $modify(PFBaseLayer, GJBaseGameLayer) {
     int checkCollisions(PlayerObject* p, float dt, bool ignoreDamage) {
         int r = GJBaseGameLayer::checkCollisions(p, dt, ignoreDamage);
+        pfmod::verifyAfterCollisions(p, dt);
         if (g_traceStep >= 0 && pfIsPlayer1(p)) {
             ++g_traceStep;
             tracePlayer(p, dt);
@@ -133,11 +137,13 @@ class $modify(PFPlayer, PlayerObject) {
     bool pushButton(PlayerButton b) {
         if (g_traceStep >= 0 && pfIsPlayer1(this))
             log::info("[trace] input s={} press {}", g_traceStep, (int)b);
+        pfmod::verifyInput(this, (int)b, true);
         return PlayerObject::pushButton(b);
     }
     bool releaseButton(PlayerButton b) {
         if (g_traceStep >= 0 && pfIsPlayer1(this))
             log::info("[trace] input s={} release {}", g_traceStep, (int)b);
+        pfmod::verifyInput(this, (int)b, false);
         return PlayerObject::releaseButton(b);
     }
 };
@@ -154,6 +160,7 @@ class $modify(PFPlayLayer, PlayLayer) {
         log::info("[trace] start x={} y={} vy={} g={} upside={} speed={}",
                   rd<float>(p1, 2704), rd<float>(p1, 2708), rd<double>(p1, 2464),
                   (int)rd<uint8_t>(p1, 2497), (int)rd<uint8_t>(p1, 2495), rd<float>(p1, 2548));
+        pfmod::verifyStart(this);
         if (m_fields->dumped) return;
         m_fields->dumped = true;
         log::info("[dump] ---- Pathfinder dump (GD 2.2081) ----");
