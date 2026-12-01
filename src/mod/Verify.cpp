@@ -83,6 +83,7 @@ pf::SimObject readObject(GameObject* o) {
     s.flag760 = rdb(o, 760);
     s.rotation = o->getObjectRotation();                  // vtable +1408
     s.flipX = o->isFlipX();
+    s.flipY = o->isFlipY();
     s.rotationX = o->getRotationX();
     s.rotationY = o->getRotationY();
     s.rectMulW = rd<float>(o, 916); s.rectMulH = rd<float>(o, 920);
@@ -235,8 +236,9 @@ std::string str(T v) {
 // Fields that differ for reasons that don't affect physics (random numbers for the anti-cheat,
 // the visual follow trail, a counter the game ticks once more at the start of an attempt).
 bool isNoise(char const* name) {
+    // prevPos / prevRotation: the game sets them later in the same step, after this check runs.
     static char const* const noise[] = { "anticheatSum", "anticheatRand", "anticheatGround", "followIndex",
-                                         "followAccum", "reverseRelated" };
+                                         "followAccum", "reverseRelated", "prevPosX", "prevPosY", "prevRotation" };
     for (auto n : noise) if (std::strcmp(n, name) == 0) return true;
     return false;
 }
