@@ -100,7 +100,7 @@ void SimPlayer::ringJump(SimObject* ring, bool /*skipCheck*/) {
         if (type == ObjType::GreenRing) layerFlip(!isUpsideDown);  // green: flip first
         const int s = isUpsideDown ? -1 : 1;
         setYVelocity((float)((float)((float)s * jv) * sizeMul), 0);
-        if (!isBall && !isLocked && !isDashing) { isRotating = false; rotateSpeed = 0.f; }
+        if (!isBall && !isLocked && !isDashing) { isRotating = false; flag1640 = false; rotateSpeed = 0.f; runNormalRotation(false, 1.0f); }
         lastGroundedX = x; lastGroundedY = y;
         hasEverHitRing = true;
         if (isBall || isSpider) { yVelocity = yVelocity * 0.699999988079071; jumpBuffered = false; }
@@ -171,7 +171,7 @@ void SimPlayer::propellPlayer(float yVel, bool /*noEffects*/, ObjType /*type*/) 
     const int s = isUpsideDown ? -1 : 1;
     setYVelocity((float)((float)((float)s * (float)(yVel * 16.0f)) * mul), 0);
     if (isBall || isSpider || isSwing) yVelocity = yVelocity * 0.6000000238418579;
-    if (!isLocked && !isDashing) { isRotating = false; rotateSpeed = 0.f; }
+    if (!isBall && !isLocked && !isDashing) { isRotating = false; flag1640 = false; rotateSpeed = 0.f; runNormalRotation(false, 1.0f); }
     lastGroundedX = x; lastGroundedY = y;
 }
 
