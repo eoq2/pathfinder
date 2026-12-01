@@ -92,6 +92,7 @@ struct SimObject {
     bool reverses1796 = false;   // +1796: pad/orb reverses the player's direction
     bool exclusiveRing1856 = false; // +1856: this orb is used alone on a click, and never auto-used
     bool flag760 = false;        // +760
+    bool isAnticheatSpike = false; // GJBaseGameLayer::m_anticheatSpike: touching it never kills
     int lastTouchedStep = 0;     // vtable +1656
     float rotation = 0;          // getObjectRotation (vtable +1408), degrees
     bool flipX = false;          // isFlipX (vtable +1256)
@@ -103,7 +104,7 @@ struct SimObject {
     bool slopeUphill = false;    // +1088 m_slopeUphill
     int  slopeDirection = 0;     // +1092 m_slopeDirection (1,3,5,6: flat top / ceiling-type)
     bool slopeIsHazard = false;  // +1096 m_slopeIsHazard
-    double slopeYPos(float x) const;  // GameObject::slopeYPos 0x1401A13B0 (placeholder, Slopes.cpp)
+    double slopeYPos(float x) const;  // GameObject::slopeYPos 0x1401A13B0 (placeholder, Slope.cpp)
 
     // ---- touch-triggered triggers (playerTouchedTrigger 0x140217F50) ----
     bool touchTriggered = false; // +1488 m_isTouchTriggered
