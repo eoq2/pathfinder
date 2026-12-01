@@ -11,7 +11,12 @@
 
 namespace pf {
 
-void World::destroyPlayer(SimPlayer& p, int /*objectId*/) {
+void World::destroyPlayer(SimPlayer& p, int objectId) {
+    // The anti-cheat spike (GJBaseGameLayer::m_anticheatSpike) sits on the player at the start of
+    // an attempt; the game checks that touching it reaches destroyPlayer, but nobody dies.
+    // TODO: exact PlayLayer::destroyPlayer 0x1403B39D0.
+    if (SimObject* o = findObject(objectId)) if (o->isAnticheatSpike) return;
+
     if (p.isDead) return;
     p.isDead = true;
     if (&p == &p1) p1Died = true; else p2Died = true;
@@ -30,7 +35,7 @@ int World::checkCollisions(SimPlayer& p, float dt, bool ignoreDamage) {
         p.wallJumpCount = 0;
         p.wallJumpTime = p.totalTime;
     }
-    slopeBookkeeping(p);                                           // lines 137-153 (Slopes.cpp)
+    slopeBookkeeping(p);                                           // lines 137-153 (Slope.cpp)
 
     // Lines 154-160: floor height for this player size.
     const float size = p.playerSize;                               // v13
