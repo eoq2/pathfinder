@@ -252,9 +252,15 @@ struct SimPlayer {
     // node position, getObjectRotation 0x1403A0670 is the node rotation (the cube's spin!), box
     // offset 0 (dump). So rotated hazards are checked against the spinning cube.
     OBB2D orientedBox() const;
-    // CCNode rotation in degrees (getRotation, vtable +344). The spin isn't simulated yet
-    // (updateRotation 0x140391020 pending); verify mode copies it from the game each step.
+    // CCNode rotation in degrees (getRotation, vtable +344): the cube's spin. Simulated by the
+    // functions below; two numbers are still guesses (see Rotation.cpp).
     float rotation = 0.f;
+    float prevRotation = 0.f;            // +2568 rotation before this step's updateRotation
+    bool flag1640 = false;               // +1640 (cleared whenever the spin is reset)
+    void runNormalRotation(bool force, float speed);   // 0x14038D220
+    float convertToClosestRotation(float start);       // 0x14038D100
+    void updateRotation(float dtSec);                  // 0x140391020 (once per step, after collisions)
+    void rotateTowards(float dtSec, float target);     // 0x140391260
     void updateTimeMod(float speed, bool noEffects); // 0x1403A0D50 ported
     bool layerFlag12837 = false;            // play layer +12837 (skips the mini burst effect)
     // 0x1403919B0 collidedWithObject -> 0x140391A70 collidedWithObjectInternal (PlayerCollide.cpp).
