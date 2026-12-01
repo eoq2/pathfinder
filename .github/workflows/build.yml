@@ -12,10 +12,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Check for names Windows headers turn into macros (far, near, ...)
+        run: |
+          for f in src/sim/*.cpp src/export/*.cpp; do
+            g++ -std=c++20 -fsyntax-only -Isrc -include tests/win_macros.h "$f"
+          done
       - name: Build and run
         run: |
           g++ -std=c++20 -O2 -ffp-contract=off tests/test_cube.cpp src/sim/*.cpp -o test_cube
           ./test_cube
+          g++ -std=c++20 -O2 -ffp-contract=off tests/replay.cpp src/sim/*.cpp src/export/*.cpp -o replay
+          g++ -std=c++20 -O2 tests/test_macro.cpp src/export/Macro.cpp -o test_macro
+          ./test_macro
 
   build:
     name: Windows
