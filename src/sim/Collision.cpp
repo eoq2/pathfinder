@@ -6,6 +6,7 @@
 // Still TODO: section grid + collisionCheckObjects, the solid loop (collidedWithObject),
 // hazards, and postCollision.
 #include "World.hpp"
+#include <algorithm>
 #include <cmath>
 
 namespace pf {
@@ -17,7 +18,7 @@ void World::destroyPlayer(SimPlayer& p, int /*objectId*/) {
 }
 
 int World::checkCollisions(SimPlayer& p, float dt, bool ignoreDamage) {
-    (void)dt;
+    stepDt = dt;
     // Lines 121-136: per-step resets.
     const bool teleported = p.wasTeleported;                       // v7
     p.wasTeleported = false;
@@ -29,7 +30,7 @@ int World::checkCollisions(SimPlayer& p, float dt, bool ignoreDamage) {
         p.wallJumpCount = 0;
         p.wallJumpTime = p.totalTime;
     }
-    // Lines 137-153: slope-object bookkeeping (+1641/+1648/+1760) TODO with slopes.
+    slopeBookkeeping(p);                                           // lines 137-153 (Slopes.cpp)
 
     // Lines 154-160: floor height for this player size.
     const float size = p.playerSize;                               // v13
@@ -158,16 +159,52 @@ bounds_done:
     // section index (same result, slower). Sort order inside a section: TODO (comparator 0x140205210).
     solids.clear();
     hazards.clear();
-    {
+    if (!sections.empty()) {
+        // The game's loop: x sections outside, y inside, one collisionCheckObjects call each.
+        const float px = p.x, py = p.y;
+        const float fx = px > 0.f ? (px < 10000000.f ? px * sectionScaleX : sectionScaleX * 10000000.f) : 0.f;
+        const float fy = py > 0.f ? (py < 10000000.f ? py * sectionScaleY : sectionScaleY * 10000000.f) : 0.f;
+        const int sx = (int)fx, sy = (int)fy;
+        const long long nx = (long long)sections.size();
+        long long x0 = sx - 1 >= 0 ? sx - 1 : 0;
+        long long x1 = sx + 1; if (x1 >= nx - 1) x1 = nx - 1;
+        const long long y0 = sy - 1 >= 0 ? sy - 1 : 0;
+        std::vector<SimObject*> list;
+        for (long long ix = x0; ix <= x1; ++ix) {
+            const auto& col = sections[(size_t)ix];
+            long long y1 = sy + 1; if (y1 >= (long long)col.size() - 1) y1 = (long long)col.size() - 1;
+            for (long long iy = y0; iy <= y1; ++iy) {
+                const auto& sec = col[(size_t)iy];
+                if (sec.empty()) continue;
+                list.clear();
+                for (int idx : sec) list.push_back(&objects[idx]);
+                collisionCheckObjects(p, list);
+            }
+        }
+        if (!extraCheck.empty()) {
+            list.clear();
+            for (int idx : extraCheck) list.push_back(&objects[idx]);
+            collisionCheckObjects(p, list);
+        }
+    } else {
+        // Small test worlds: same sections, built from positions. Each section in the game's
+        // order: by unique id (comparator 0x140205210), x sections outside, y inside.
         const int sx = p.x > 0.f ? (int)(p.x < 10000000.f ? p.x * sectionScaleX : sectionScaleX * 10000000.f) : 0;
         const int sy = p.y > 0.f ? (int)(p.y < 10000000.f ? p.y * sectionScaleY : sectionScaleY * 10000000.f) : 0;
-        std::vector<SimObject*> nearby;
-        for (SimObject& o : objects) {
-            const int ox = o.x > 0.f ? (int)(o.x * sectionScaleX) : 0;
-            const int oy = o.y > 0.f ? (int)(o.y * sectionScaleY) : 0;
-            if (ox >= sx - 1 && ox <= sx + 1 && oy >= sy - 1 && oy <= sy + 1) nearby.push_back(&o);
+        std::vector<SimObject*> sec;
+        for (int ix = sx - 1 < 0 ? 0 : sx - 1; ix <= sx + 1; ++ix) {
+            for (int iy = sy - 1 < 0 ? 0 : sy - 1; iy <= sy + 1; ++iy) {
+                sec.clear();
+                for (SimObject& o : objects) {
+                    const int ox = o.x > 0.f ? (int)(o.x * sectionScaleX) : 0;
+                    const int oy = o.y > 0.f ? (int)(o.y * sectionScaleY) : 0;
+                    if (ox == ix && oy == iy) sec.push_back(&o);
+                }
+                if (sec.empty()) continue;
+                std::sort(sec.begin(), sec.end(), [](SimObject* a, SimObject* b) { return a->uniqueId < b->uniqueId; });
+                collisionCheckObjects(p, sec);
+            }
         }
-        collisionCheckObjects(p, nearby);
     }
 
     // Lines 513-585: solids, last one first.
@@ -183,7 +220,7 @@ bounds_done:
         }
     }
 
-    // Lines 601-654: hazards (rectangle or circle; rotated boxes TODO).
+    // Lines 601-654: hazards (rectangle or circle, then the oriented boxes for rotated ones).
     pr = p.rect();
     for (SimObject* o : hazards) {
         if (o->disabled) continue;
@@ -195,6 +232,11 @@ bounds_done:
             hit = playerCircleCollision(p, *o);
         }
         if (!hit) continue;
+        // LABEL_221: rotated hazards also need both oriented boxes to overlap.
+        if (o->hasOrientedBox && (!circleDistanceMode463 || o->radius <= 0.f)) {
+            const OBB2D ob = o->orientedBox(), pb = p.orientedBox();
+            if (!(ob.overlaps1Way(pb) && pb.overlaps1Way(ob))) continue;
+        }
         if (!ignoreDamage) destroyPlayer(p, o->uniqueId);
         return 1;
     }
