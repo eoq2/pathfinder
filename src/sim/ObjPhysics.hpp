@@ -45,6 +45,18 @@ inline Rect objectRect(float width, float height, float scaleX, float scaleY, bo
     return Rect{ cx - (float)(w * 0.5f), cy - (float)(h * 0.5f), w, h };
 }
 
+// OBB2D (cocos2d-style oriented box, GD 2.2081 layout): corners +320.., axes +384/+392,
+// origins (double) +416/+424.
+struct OBB2D {
+    float cx[4] = {}, cy[4] = {};     // corners
+    float ax[2] = {}, ay[2] = {};     // axes, scaled so the box spans [origin, origin + 1]
+    double origin[2] = {};
+    // OBB2D::calculateWithCenter 0x14006DA80 (+ inline computeAxes).
+    void calculateWithCenter(float centerX, float centerY, float width, float height, float angle);
+    // OBB2D::overlaps1Way 0x14006E130 (exact).
+    bool overlaps1Way(const OBB2D& other) const;
+};
+
 struct SimObject {
     int uniqueId = 0;            // +924
     int objectId = 0;            // +1036 (the editor object ID, e.g. 1859)
@@ -87,10 +99,26 @@ struct SimObject {
 
     float rectMulW = 1, rectMulH = 1; // +916 / +920
 
+    // ---- slopes ----
+    bool slopeUphill = false;    // +1088 m_slopeUphill
+    int  slopeDirection = 0;     // +1092 m_slopeDirection (1,3,5,6: flat top / ceiling-type)
+    bool slopeIsHazard = false;  // +1096 m_slopeIsHazard
+    double slopeYPos(float x) const;  // GameObject::slopeYPos 0x1401A13B0 (placeholder, Slopes.cpp)
+
     // ---- touch-triggered triggers (playerTouchedTrigger 0x140217F50) ----
     bool touchTriggered = false; // +1488 m_isTouchTriggered
     bool touchMulti1756 = false; // +1756: one activation for all players (player key 0)
     bool touchHold1680 = false;  // +1680: re-arms when the player leaves and touches again (assumed)
+    bool trigPlayer1Only1700 = false; // +1700 (P1 option)
+    bool trigPlayer2Only1701 = false; // +1701 (P2 option)
+    bool trigPlayerTouching1702 = false; // +1702 (PT option: the player that touched it)
+    float gravityValue1752 = 1.f; // +1752 gravity trigger value
+    bool pcStopJump = false;     // +1856 player control: stop jump
+    bool pcStopMove = false;     // +1857 stop move (platformer)
+    bool pcStopRot = false;      // +1858 stop rotation
+    bool pcStopSlide = false;    // +1859 stop slide
+    float dashSpeed1868 = 1.f;   // dash orb +1868 (platformer exit speed)
+    bool dashFlag1877 = false;   // dash orb +1877
 
     // ---- teleport portals / orbs (teleportPlayer 0x14020FDB0) ----
     int  targetUid = 0;          // +1864 linked exit object (unique id here)
@@ -111,6 +139,9 @@ struct SimObject {
     bool tpRedirectDash = false; // +1915: turn an active dash  TODO
     Rect rect() const { return objectRect(scaleX, scaleY, width, height, absScale, rotated90,
                                           offX, offY, x, y, rectMulW, rectMulH); }
+    // GameObject::updateOrientedBox 0x1401A1570: centre = real position + box offset,
+    // width = +916 * +764 * +1160, height = +920 * +768 * +1164, angle = -rotation in radians.
+    OBB2D orientedBox() const;
 };
 
 // Facing helpers (gravity pads), ObjPhysics.cpp
