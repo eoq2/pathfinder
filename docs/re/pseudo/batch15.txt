@@ -1,0 +1,61 @@
+// Batch 15 + 16 (pasted 1 Dec 2026). The two attachments were collidedWithSlopeInternal 0x14038F810
+// again (already in batch14.txt). Still missing: OBB2D::calculateWithCenter 0x14006DA80,
+// PlayerObject::getObjectRotation 0x1403A0670 (and getRealPosition 0x14039DC20).
+
+// ===== OBB2D::overlaps1Way  0x14006E130 =====
+char __fastcall sub_14006E130(__int64 a1, float *a2)
+{
+  v2 = 0;
+  for ( i = a1 + 384; ; i += 8 )               // axes at +384 / +392 (float x, y)
+  {
+    v4 = *(float *)(i + 4);  v5 = *(float *)i;
+    v6 = (float)((float)(*(float *)i * a2[80]) + (float)(v4 * a2[81]));   // other's corners at +320..+351
+    v7 = v6;
+    v8 = (float)((float)(v4 * a2[83]) + (float)(*(float *)i * a2[82]));
+    if ( v6 <= v8 ) v7 = fmax(v8, v6); else v6 = (float)((float)(*(float *)(i + 4) * a2[83]) + (float)(*(float *)i * a2[82]));
+    v9 = (float)((float)(v4 * a2[85]) + (float)(v5 * a2[84]));
+    if ( v6 <= v9 ) v7 = fmax(v9, v7); else v6 = (float)((float)(v4 * a2[85]) + (float)(v5 * a2[84]));
+    v10 = (float)((float)(v4 * a2[87]) + (float)(v5 * a2[86]));
+    if ( v6 <= v10 ) v7 = fmax(v10, v7); else v6 = (float)((float)(v4 * a2[87]) + (float)(v5 * a2[86]));
+    if ( v6 > *(double *)(i + 32) + 1.0 || *(double *)(i + 32) > v7 )   // origins (double) at +416 / +424
+      break;
+    if ( ++v2 >= 2 ) return 1;
+  }
+  return 0;
+}
+
+// ===== GameObject::slopeYPos(float x)  0x1401A13B0 =====
+__m128 __fastcall sub_1401A13B0(__int64 a1, float a2)
+{
+  v4 = (const cocos2d::CCRect *)(*(vtable + 1168))(a1);   CCRect r(v4)   (v17 = width, v18 = height)
+  minX = (double)r.getMinX(); maxX = r.getMaxX(); minY = (double)r.getMinY(); maxY = (double)r.getMaxY();
+  v9 = +1088 (uphill);  v12 = (double)(float)(h / w);  x = (double)a2;
+  if ( minX < x ) { t = (x - maxX) * v12;  y = uphill ? t + maxY : minY - t; }
+  else            { t = (minX - x) * v12;  y = uphill ? minY - t : t + maxY; }
+  if ( +1096 ) { if ( +1092 <= 6 && _bittest(106, +1092) ) y += -4.0; else y += 4.0; }
+  return y (double; the caller converts to float: cvtsd2ss)
+}
+
+// ===== asm in collidedWithSlopeInternal before the slopeYPos call =====
+// movss xmm1, [rsp+190h+var_148]     ; = v118 = player getPosition().x taken at line 298
+// mov   rcx, rsi                     ; the slope object
+// call  sub_1401A13B0
+// cvtsd2ss xmm6, xmm0
+
+// ===== PlayerObject::doReversePlayer  0x140398510 =====
+//   old = +2498; +2498 = a2;
+//   if (old != a2) { +2504 = 2; if (wave +2492) createFadeOutDartStreak (0x140398660, visual); }
+//   rest: streak node +1968 flag, art refresh (updatePlayerGlow 0x1403A02A0, updatePlayerArt 0x140398860),
+//   wave trail clear, ball: rotation reset + runBallRotation. All visual.
+
+// ===== PlayerObject::updateSlopeRotation  0x140390BC0 =====
+//   convertToClosestRotation (0x14038D100); updateRotation (0x140391260)   -> visual rotation only
+
+// ===== section sort comparator  0x140205210 =====
+//   return a->m_uniqueID (+924) < b->m_uniqueID;
+
+// ===== GameObject::updateOrientedBox 0x1401A1570, create path asm =====
+// xmm6 = +916 (0x394) * +764 (0x2FC) * +1160 (0x488)        width  (multiplied in that order)
+// xmm7 = +920 (0x398) * +768 (0x300) * +1164 (0x48C)        height
+// xmm8 = -getObjectRotation() (vtable +0x580 = +1408) * dword_1406229BC (0.017453292)
+// call OBB2D::create(center (= real position + box offset), xmm1 = width, xmm2 = height, xmm3 = angle)
