@@ -199,7 +199,12 @@ void SimPlayer::reversePlayer(SimObject* o) {
     }
     doReversePlayer(!isGoingLeft);
 }
-void SimPlayer::doReversePlayer(bool reverse) { isGoingLeft = reverse; }   // 0x140398510 TODO
+// PlayerObject::doReversePlayer 0x140398510: the rest is art (trail, glow, ball spin).
+void SimPlayer::doReversePlayer(bool reverse) {
+    const bool was = isGoingLeft;
+    isGoingLeft = reverse;                                         // +2498
+    if (was != reverse) reverseRelated = 2;                        // +2504 (wave: fade-out streak, visual)
+}
 
 static float wrap180(float a) {
     if (a > 180.0f) return a + -360.0f;
