@@ -260,6 +260,91 @@ int main() {
         if (!(after > 280.f && after < 320.f)) { std::puts("  FAIL"); ++fails; }
     }
 
+    // 13) Speed portal (fast, 202): the new speed starts the step after the touch.
+    {
+        World w; SimPlayer& p = w.p1; hook(w, p);
+        p.y = 105.f; p.isOnGround = p.isOnGround2 = true;
+        SimObject sp; sp.uniqueId = 95; sp.objectId = 202; sp.type = ObjType::Modifier; sp.touchTriggered = true;
+        sp.x = 60.f; sp.y = 120.f; sp.width = 35.f; sp.height = 44.f;
+        w.objects.push_back(sp);
+        float before = 0.f, after = 0.f;
+        for (int t = 0; t < 80; ++t) { const float x0 = p.x; step(w, p, dt); if (t == 2) before = p.x - x0; after = p.x - x0; }
+        std::printf("speed portal: x per step %.5f -> %.5f (speed %.1f)\n", before, after, p.playerSpeed);
+        if (p.playerSpeed != 1.1f || !(after > before)) { std::puts("  FAIL"); ++fails; }
+    }
+
+    // 14) A level loaded with the game's section grid behaves like the position-gathered one.
+    {
+        auto build = [](World& w, bool grid) {
+            for (int i = 0; i < 40; ++i) {
+                SimObject b; b.uniqueId = 200 + i; b.type = (i % 5 == 4) ? ObjType::Hazard : ObjType::Solid;
+                b.x = 300.f + 45.f * (float)i; b.y = (i % 3 == 0) ? 105.f : 135.f;
+                if (b.type == ObjType::Hazard) { b.width = 6.f; b.height = 12.f; b.y = 111.f; }
+                w.objects.push_back(b);
+            }
+            w.indexObjects();
+            if (grid) {
+                w.sections.assign(40, std::vector<std::vector<int>>(10));
+                for (int i = 0; i < (int)w.objects.size(); ++i) {
+                    const SimObject& o = w.objects[i];
+                    w.sections[(size_t)(int)(o.x * w.sectionScaleX)][(size_t)(int)(o.y * w.sectionScaleY)].push_back(i);
+                }
+            }
+        };
+        World a, b; hook(a, a.p1); hook(b, b.p1);
+        build(a, false); build(b, true);
+        for (World* w : {&a, &b}) { w->p1.y = 105.f; w->p1.isOnGround = w->p1.isOnGround2 = true; }
+        int diffAt = -1;
+        for (int t = 0; t < 600 && diffAt < 0; ++t) {
+            const Input in = (t % 70 == 10) ? Input::Press : (t % 70 == 30) ? Input::Release : Input::None;
+            a.step(in); b.step(in);
+            if (a.p1.x != b.p1.x || a.p1.y != b.p1.y || a.p1.yVelocity != b.p1.yVelocity || a.p1.isDead != b.p1.isDead)
+                diffAt = t;
+        }
+        std::printf("section grid vs position gathering: %s (x %.2f, dead %d)\n", diffAt < 0 ? "same" : "DIFFERENT",
+                    b.p1.x, (int)b.p1.isDead);
+        if (diffAt >= 0) { std::puts("  FAIL"); ++fails; }
+    }
+
+    // 15) Rotated boxes: a 30x30 block turned 45 degrees reaches 21.2 from its centre.
+    {
+        SimObject a; a.x = 0.f; a.y = 0.f; a.rotation = 45.f;
+        SimObject b; b.x = 35.f; b.y = 0.f;
+        SimObject c; c.x = 40.f; c.y = 0.f;
+        const OBB2D A = a.orientedBox(), B = b.orientedBox(), C = c.orientedBox();
+        const bool hitB = A.overlaps1Way(B) && B.overlaps1Way(A);
+        const bool hitC = A.overlaps1Way(C) && C.overlaps1Way(A);
+        std::printf("rotated boxes: 35 apart %s, 40 apart %s\n", hitB ? "touch" : "miss", hitC ? "touch" : "miss");
+        if (!hitB || hitC) { std::puts("  FAIL"); ++fails; }
+    }
+
+    // 16) A cube runs up a 30x30 slope onto a block and keeps going.
+    {
+        World w; SimPlayer& p = w.p1; hook(w, p);
+        p.y = 105.f; p.isOnGround = p.isOnGround2 = true;
+        SimObject sl; sl.uniqueId = 300; sl.type = ObjType::Slope; sl.slopeUphill = true; sl.x = 150.f; sl.y = 105.f;
+        SimObject top; top.uniqueId = 301; top.type = ObjType::Solid; top.x = 180.f; top.y = 105.f;
+        SimObject top2; top2.uniqueId = 302; top2.type = ObjType::Solid; top2.x = 210.f; top2.y = 105.f;
+        w.objects = { sl, top, top2 };
+        float maxY = 0.f; bool onSlope = false;
+        for (int t = 0; t < 200 && !p.isDead; ++t) { step(w, p, dt); if (p.y > maxY) maxY = p.y; if (p.isOnSlope) onSlope = true; }
+        std::printf("slope: rode it %d, highest y %.2f, dead %d, x %.1f\n", (int)onSlope, maxY, (int)p.isDead, p.x);
+        if (!onSlope || p.isDead || maxY < 134.f) { std::puts("  FAIL"); ++fails; }
+    }
+
+    // 17) The cube's spin turns its own box: a small 45-degree spike 25 to the right misses the
+    //     upright cube but touches it at 45 degrees (corner reaches 21.2).
+    {
+        SimObject sp; sp.x = 25.f; sp.y = 0.f; sp.width = 10.f; sp.height = 10.f; sp.rotation = 45.f;
+        SimPlayer a; a.x = 0.f; a.y = 0.f;
+        SimPlayer b = a; b.rotation = 45.f;
+        const OBB2D S = sp.orientedBox(), A = a.orientedBox(), B = b.orientedBox();
+        const bool hitA = S.overlaps1Way(A) && A.overlaps1Way(S);
+        const bool hitB = S.overlaps1Way(B) && B.overlaps1Way(S);
+        std::printf("spinning cube: upright %s, at 45 degrees %s\n", hitA ? "touch" : "miss", hitB ? "touch" : "miss");
+        if (hitA || !hitB) { std::puts("  FAIL"); ++fails; }
+    }
+
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails;
 }
