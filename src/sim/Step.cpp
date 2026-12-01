@@ -28,9 +28,22 @@ void World::step(Input p1Input, Input p2Input) {
     p2.totalTime = levelTime;
     stepCounter += 2;                                 // processCommands: +992 += 2 (full step)
 
+    // Speed portal touched last step (lines 387-395): updateTimeMod on the players.
+    if (pendingSpeed != 0.0f) {
+        const float speed = pendingSpeed; const bool nofx = pendingSpeedNoEffects;
+        pendingSpeed = 0.0f; pendingSpeedNoEffects = false;
+        p1.updateTimeMod(speed, nofx);
+        if (isDual) p2.updateTimeMod(speed, nofx);
+    }
+
     // processCommands -> processQueuedButtons: inputs for this step  (line 398)
     applyInput(p1, p1Input);
-    if (isDual) applyInput(p2, p2Input);
+    for (Input in : queuedP1) applyInput(p1, in);
+    if (isDual) {
+        applyInput(p2, p2Input);
+        for (Input in : queuedP2) applyInput(p2, in);
+    }
+    queuedP1.clear(); queuedP2.clear();
 
     p1.resetTouchedRings(false);                      // line 399
     if (isDual) p2.resetTouchedRings(false);
