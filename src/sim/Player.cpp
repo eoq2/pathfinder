@@ -4,7 +4,7 @@
 // robot/spider sprite animation and textures are left out (they never feed back into
 // position or velocity). Line numbers in comments point at the IDA pseudocode in
 // docs/re/pseudo/PlayerObject_update.txt.
-#include "Player.hpp"
+#include "World.hpp"
 #include <cmath>
 #include <utility>
 
@@ -599,8 +599,45 @@ void SimPlayer::hitGroundNoJump(bool notFlipped) {
 }
 
 // ---- not ported yet (waiting on pseudocode) ----------------------------------
-void SimPlayer::didHitHead() {}                                  // 0x140393C30 TODO
-void SimPlayer::checkSnapJumpToObject(SimObject*) {}            // 0x140393CB0 TODO
+// PlayerObject::didHitHead  0x140393C30: the "flip gravity on head hit" block state (+2944).
+void SimPlayer::didHitHead() {
+    if (stateFlipGravity <= 0) return;
+    flipGravity(!isUpsideDown, true);
+    setYVelocity(isUpsideDown ? 2.0 : -2.0, 0);                    // read after the flip
+    isRising = true;                                               // +2588
+    isOnGround2 = false;                                           // +2572
+    if (stateNoAutoJump > 0) { isOnGround = false; jumpBuffered = false; stateRingJump = false; }
+}
+// PlayerObject::checkSnapJumpToObject  0x140393CB0: landing on a block exactly one
+// standard jump away from the last one snaps x to the same offset (keeps jumps in sync).
+void SimPlayer::checkSnapJumpToObject(SimObject* o) {
+    if (!o) return;
+    SimObject* prev = world ? world->findObject(lastSnapObjId) : nullptr;   // +2184
+    if (prev && prev->uniqueId != o->uniqueId && prev->type == ObjType::Solid) {
+        const float px = prev->x, py = prev->y, nx = o->x, ny = o->y;      // vtable +1192
+        float a = 120.f, b = 90.f, c = 150.f, tol = 1.f;                    // v6 / v7 / v8 / v9
+        const float sp = playerSpeed;
+        bool miniCut = false;
+        if (sp == 0.9f) miniCut = vehicleSize != 1.0f;
+        else if (sp == 0.7f) { b = 60.f; c = 120.f; miniCut = true; }
+        else if (sp == 1.1f) { a = 150.f; b = 120.f; c = 195.f; tol = 2.f; miniCut = vehicleSize != 1.0f; }
+        else if (sp == 1.3f) { a = 180.f; c = 225.f; b = 135.f; tol = 2.f; miniCut = vehicleSize != 1.0f; }
+        if (miniCut) a = 90.f;                                               // LABEL_14
+        const int d = isUpsideDown ? -1 : 1;
+        bool snap = false;
+        if (tol >= std::fabs(nx - (float)(px + a)) && tol >= std::fabs(ny - (float)((float)((float)d * 30.0f) + py))) snap = true;
+        else if (tol >= std::fabs(nx - (float)(px + c)) && tol >= std::fabs(ny - (float)(py - (float)((float)d * 30.0f)))) snap = true;
+        else if (tol >= std::fabs(nx - (float)(px + b)) && tol >= std::fabs(ny - (float)((float)((float)d * 60.0f) + py))) snap = true;
+        if (snap) {
+            double tx = (double)o->x + snapOffsetX;                          // getPosition().x + +2104
+            const double cur = x;
+            if ((double)tol < std::fabs(tx - cur)) tx = tx <= cur ? cur - (double)tol : (double)tol + cur;
+            x = (float)tx;
+        }
+    }
+    lastSnapObjId = o->uniqueId;
+    snapOffsetX = (double)(float)(x - o->x);
+}
 // PlayerObject::switchedToMode  0x14039BE30: turns every other mode off.
 void SimPlayer::switchedToMode(int type) {
     if (type != 5)  toggleFlyMode(false, false);
@@ -707,6 +744,35 @@ void SimPlayer::incrementJumps() {}                              // 0x14038CBA0 
 void SimPlayer::spiderTestJump(bool) {}                          // 0x140394340 TODO
 bool SimPlayer::switchedDirTo(Button) { return true; }           // 0x140397E30 TODO
 void SimPlayer::updateMove(float) {}
-void SimPlayer::stopDashing() { isDashing = false; }            // placeholder until 0x140396650 arrives
+// PlayerObject::stopDashing  0x140396650 (physics parts; the rest is the dash sprite).
+void SimPlayer::stopDashing() {
+    if (!isDashing) return;
+    isDashing = false;
+    lastLandTime = 0.0;                                            // +2576
+    if (isPlatformer) {
+        if (SimObject* ring = world ? world->findObject(dashRingId) : nullptr) {
+            const float k = ring->dashSpeed1868;
+            const float vy = (float)(k * dashY), vx = (float)(k * dashX);
+            boostActive = true;                                    // +2386
+            yVelocity = vy;                                        // direct write
+            platformerXVelocity = vx;
+            affectedByForces = true;                               // +2964
+            if (ring->dashFlag1877) { boostActive = false; affectedByForces = false; }
+        }
+    }
+    dashRingId = 0;                                                // +1424
+    // platformer cube rotation speed (+1824/+1832) and ball/robot/spider visuals: not physics
+    event(24);
+}
 
+} // namespace pf
+
+namespace pf {
+OBB2D SimPlayer::orientedBox() const {
+    OBB2D b;
+    const float w = (float)((float)(rectMulW * hitW) * hitMulW);   // +916 * +764 * +1160
+    const float h = (float)((float)(rectMulH * hitH) * hitMulH);   // +920 * +768 * +1164
+    b.calculateWithCenter(x, y, w, h, -rotation * 0.017453292f);
+    return b;
+}
 } // namespace pf
