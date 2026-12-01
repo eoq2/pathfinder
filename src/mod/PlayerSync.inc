@@ -34,6 +34,7 @@
     X(double, platformVelY, 1584, 0) \
     X(double, platformVel1592, 1592, 0) \
     X(bool, flag1624, 1624, 0) \
+    X(bool, flag1640, 1640, 0) \
     X(bool, flag1641, 1641, 0) \
     X(int, preSlopeId, 1648, 1) \
     X(int, currentSlopeId, 1656, 1) \
@@ -113,6 +114,7 @@
     X(float, prevPosY, 2556, 0) \
     X(float, lastPortalX, 2560, 0) \
     X(float, lastPortalY, 2564, 0) \
+    X(float, prevRotation, 2568, 0) \
     X(bool, isOnGround2, 2572, 0) \
     X(double, lastLandTime, 2576, 0) \
     X(bool, isRising, 2588, 0) \
@@ -171,4 +173,3 @@
     X(bool, flag3140, 3140, 0) \
     X(bool, flag3141, 3141, 0) \
     X(bool, flag3142, 3142, 0) \
-
