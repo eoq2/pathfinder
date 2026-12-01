@@ -8,7 +8,8 @@
 //   - the block we stand on moves away (falling platforms): snap back onto it (830-918)
 //   - platforms moving up fast launch the player (967-1013)
 //   - end-of-step bookkeeping (1093-1164)
-// Not ported yet: slopes (219-363), platformer side squeeze and carry (569-828, 1015-1091).
+//   - slopes (214-363, 923-966): Slopes.cpp
+// Not ported yet: platformer side squeeze and carry (569-828, 1015-1091).
 #include "World.hpp"
 #include <cmath>
 
@@ -21,10 +22,11 @@ void SimPlayer::postCollision(float dt, bool isHalfTick) {
     SimObject* standing = world ? world->findObject(collidedObjectId) : nullptr;   // +1544
     if (standing && standing->disabled) { collidedObjectId = 0; standing = nullptr; }
     if (standing) isOnIce = standing->iceFlag1305;
-    // +1512 (slope object) / +1656 (current slope) ice: TODO with slopes
+    bool movingLeft = holdingLeft, movingRight = holdingRight;     // v4 / v5
+    if (movingLeft && movingRight) { if (leftPressedFirst) movingRight = false; else movingLeft = false; }
+    postCollisionSlopes(movingLeft, movingRight);                  // lines 214-363 (Slopes.cpp)
 
     float nudge = 5.0f;                                            // v12
-    // Lines 229-363: entering/leaving slopes.  TODO
 
     // ---- crushed between a ceiling and a floor (lines 365-526) --------------------
     if (collidedTopMinY != 0.0 && collidedBottomMaxY != 0.0 && !flag3136) {
@@ -116,7 +118,7 @@ void SimPlayer::postCollision(float dt, bool isHalfTick) {
         }
     }
     (void)dtUsed;
-    // Lines 923-966: slope object (+1512) moving away.  TODO with slopes
+    postCollisionSlopeMoved(dt);                                   // lines 923-966 (Slopes.cpp)
 
     // ---- launched by a platform moving up (lines 967-1013) ------------------------
     if (platformVel1592 != 0.0 && stateBoostX <= 0) {
@@ -127,12 +129,12 @@ void SimPlayer::postCollision(float dt, bool isHalfTick) {
                 if (v < -5.0 && prev > v) {
                     platformVel1592 = std::fmax(std::fmin(v, 20.0), -20.0);
                     if (!(yVelocity < platformVel1592)) boostPlayer((float)platformVel1592);
-                    collidedObjectId = 0;                          // +1512 too (slopes)
+                    collidedObjectId = 0; slopeObjectId = 0;       // +1544 / +1512
                 }
             } else if (v > 5.0 && v > prev) {
                 platformVel1592 = std::fmax(std::fmin(v, 20.0), -20.0);
                 if (!(platformVel1592 < yVelocity)) boostPlayer((float)platformVel1592);
-                collidedObjectId = 0;
+                collidedObjectId = 0; slopeObjectId = 0;
             }
         }
     }
